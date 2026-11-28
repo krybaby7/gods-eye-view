@@ -65,9 +65,10 @@
   bottom: 0;
   display: block;
   flex: none;
-  height: var(--space-6);
-  margin-top: calc(-1 * var(--space-6));
-  background: linear-gradient(transparent, var(--surface-1));
+  --kit-scroll-cue-height: calc(var(--space-6) + var(--space-3));
+  height: var(--kit-scroll-cue-height);
+  margin-top: calc(-1 * var(--kit-scroll-cue-height));
+  background: linear-gradient(transparent, var(--surface-1) 80%);
   opacity: 0;
   pointer-events: none;
   animation: kit-scroll-cue linear both;

@@ -317,10 +317,6 @@ body.gev-imagery-box .cesium-widget canvas {
   left: var(--recent-imagery-split, 50%);
   z-index: 105;
 }
-#recent-imagery-split-line .recent-imagery-split-handle {
-  top: calc(var(--space-3) + var(--space-6) + var(--space-2));
-  transform: translateX(-50%);
-}
 #recent-imagery-split-line span {
   position: absolute;
   top: var(--space-3);
@@ -359,6 +355,12 @@ body.gev-imagery-box .cesium-widget canvas {
 :is(#recent-imagery-split-line, #bhote-koshi-split-line)
   :is(.recent-imagery-split-handle, .bhote-koshi-split-handle):focus-visible {
   outline-offset: 4px;
+}
+
+/* After the shared handle rule, which it overrides for this tool only. */
+#recent-imagery-split-line .recent-imagery-split-handle {
+  top: calc(var(--space-3) + var(--space-6) + var(--space-2));
+  transform: translateX(-50%);
 }
 
 @media (max-width: 720px) {

@@ -492,7 +492,8 @@ body.gev-frame #command-dock > #gev-voice-control {
 body.gev-frame #command-dock > #gev-voice-control {
   position: absolute;
   right: auto;
-  bottom: 0;
+  /* Lifted so the card's foot clears the credit line below the dock. */
+  bottom: var(--space-5);
   left: 0;
 }
 
