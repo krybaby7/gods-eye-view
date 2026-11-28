@@ -1,19 +1,19 @@
 /** Explain mapped-site availability without claiming an unobserved overload. */
 export function installationFeedback(stats = {}, now = Date.now()) {
   const reasons = {
-    rate_limited: 'Overpass rate-limited',
-    timeout: 'Overpass timed out',
-    query_failed: 'Overpass could not complete the query',
-    tiles_unavailable: 'Map tiles temporarily unavailable',
-    names_unavailable: 'Mapped names temporarily unavailable',
+    rate_limited: 'Map sites are busy right now',
+    timeout: 'Map sites took too long to answer',
+    query_failed: 'The map sites search did not finish',
+    tiles_unavailable: 'Map tiles are not available right now',
+    names_unavailable: 'Site names are not available right now',
   };
   const reason =
-    reasons[stats.failureReason] || 'Overpass temporarily unavailable';
+    reasons[stats.failureReason] || 'Map sites are not available right now';
   if (stats.loading)
     return stats.retrying ? 'Retrying mapped sites…' : 'Fetching mapped sites…';
   if (stats.retryAt > 0) {
     const seconds = Math.max(0, Math.ceil((stats.retryAt - now) / 1000));
-    return `${reason} — ${seconds ? `retrying in ${seconds}s` : 'retry pending'}`;
+    return `${reason} — ${seconds ? `retrying in ${seconds} s` : 'retry pending'}`;
   }
   if (stats.status === 'unavailable') return reason;
   if (stats.status === 'zoom-in')

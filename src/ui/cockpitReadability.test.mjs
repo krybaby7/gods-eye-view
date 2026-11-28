@@ -87,7 +87,7 @@ test('a signal row gives the time, the title and the tag their own room', () => 
   }
 });
 
-test('the Cockpit status chip is readable and in sentence case', () => {
+test('the status chip shows its label as written, in and out of the Cockpit', () => {
   const body = modelNode('body', [['class', 'gev-frame cockpit-mode']], null);
   const chip = modelNode('div', [['id', 'global-loading-status']], body);
   const size = Number.parseFloat(resolved(chip, FONT, 'font-size'));
@@ -98,11 +98,19 @@ test('the Cockpit status chip is readable and in sentence case', () => {
     'capitals are kept out of the Cockpit chip',
   );
   const label = modelNode('span', [['id', 'global-loading-label']], chip);
-  assert.equal(resolved(label, { 'text-transform': ['tt'] }, 'tt'), 'lowercase');
-  assert.match(
+  assert.equal(resolved(label, { 'text-transform': ['tt'] }, 'tt'), 'none');
+  assert.doesNotMatch(
     cockpitCss,
-    /#global-loading-label::first-letter\s*\{[^}]*text-transform:\s*uppercase/,
-    'the first letter of the chip label is put back in capitals',
+    /#global-loading-label::first-letter/,
+    'a forced first capital turned "ALPR" into "Alpr"',
+  );
+  const plainBody = modelNode('body', [['class', 'gev-frame']], null);
+  const plainChip = modelNode('div', [['id', 'global-loading-status']], plainBody);
+  const plainLabel = modelNode('span', [['id', 'global-loading-label']], plainChip);
+  assert.equal(
+    resolved(plainLabel, { 'text-transform': ['tt'] }, 'tt'),
+    'none',
+    'outside the Cockpit the label is not upper-cased either',
   );
 });
 

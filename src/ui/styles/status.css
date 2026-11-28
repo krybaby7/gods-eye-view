@@ -259,8 +259,11 @@
 #global-loading-status[hidden] {
   display: none;
 }
+/* Labels are written in sentence case at the source; capitals would turn
+   "ALPR cameras" and "Could not load" into the same shout. */
 #global-loading-label {
   color: rgba(184, 244, 255, 0.92);
+  text-transform: none;
 }
 #global-loading-detail {
   min-width: 34px;

@@ -1601,8 +1601,7 @@ body.cockpit-mode #intel-hud .hud-status {
 
 /* The loading chip takes the top row between the vision switcher (about
    136 px wide, centred) and the position readout, clear of the roll scale
-   below. Narrow windows move it again further down. The shared presenter
-   writes its label in capitals; here it reads in sentence case. */
+   below. Narrow windows move it again further down. */
 body.cockpit-mode #global-loading-status,
 body.gev-frame.cockpit-mode #global-loading-status {
   top: clamp(18px, 3vh, 34px);
@@ -1614,10 +1613,7 @@ body.gev-frame.cockpit-mode #global-loading-status {
   transform: none;
 }
 body.cockpit-mode #global-loading-label {
-  text-transform: lowercase;
-}
-body.cockpit-mode #global-loading-label::first-letter {
-  text-transform: uppercase;
+  text-transform: none;
 }
 body.cockpit-mode #global-loading-detail {
   letter-spacing: normal;

@@ -230,10 +230,10 @@ export function createOverpassAlprSource({
       }
       const message =
         response.status === 429
-          ? 'Overpass rate-limited'
+          ? 'ALPR cameras are busy right now'
           : response.status === 504
-            ? 'Overpass timed out'
-            : 'Overpass temporarily unavailable';
+            ? 'ALPR cameras took too long to answer'
+            : 'ALPR cameras are not available right now';
       throw new Error(message);
     }
     const stale = response.headers.get('x-overpass-cache') === 'STALE';
