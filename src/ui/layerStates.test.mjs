@@ -69,9 +69,26 @@ test('on rows report what the layer itself says', () => {
   assert.equal(on({ fallback: true, count: 3 }), 'Backup feed');
   assert.equal(on({ degraded: true, count: 3 }), 'Having trouble');
   assert.equal(on({ partial: true, count: 3 }), 'Partly loaded');
-  assert.equal(on({ status: 'error' }), 'Not available');
+  assert.equal(on({ status: 'error' }), 'On · not loading');
   assert.equal(on({ count: 12 }), 'Live');
   assert.equal(on({}), 'On', 'no claim of live without data');
+});
+
+test('a row switched on whose source failed says it is on but not loading', () => {
+  const failed = layerStateWords({
+    enabled: true,
+    stats: { sourceUnavailable: true, error: 'overpass timed out' },
+  });
+  assert.deepEqual(failed, {
+    words: 'On · not loading',
+    na: false,
+    reason: 'Overpass timed out',
+  });
+  assert.equal(
+    layerStateWords({ enabled: true, stats: { status: 'error' } }).na,
+    false,
+    'a switched-on row can still be switched off',
+  );
 });
 
 test('stale rows name the local time of their last update', () => {

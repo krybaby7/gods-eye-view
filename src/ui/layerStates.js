@@ -72,9 +72,11 @@ export function layerStateWords(layer = {}) {
     return { words: 'Off', na: false, reason: '' };
   }
 
+  // A switched-on row can still be switched off, so it never reads "Not
+  // available"; it says it is on and that its data is not arriving.
   if (unavailable)
     return {
-      words: 'Not available',
+      words: 'On · not loading',
       na: false,
       reason: sentence(stats.error) || 'Its source is not available',
     };
@@ -114,7 +116,7 @@ export function layerStateWords(layer = {}) {
     return { words: 'Partly loaded', na: false, reason: '' };
   if (feed === 'unavailable')
     return {
-      words: 'Not available',
+      words: 'On · not loading',
       na: false,
       reason: sentence(
         stats.error || stats.lastError || stats.managerRefreshError,
