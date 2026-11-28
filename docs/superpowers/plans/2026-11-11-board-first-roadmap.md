@@ -737,6 +737,43 @@ Added on 2026-11-27:
     kind, never the feed's own label, and alerts coded from news read “reported”. Today still
     follows the one theatre chosen in the Situation panel.
 
+42. **The walk is finished, and what the owner calls a first working version.** On 2026-11-28
+    the owner wrote: “For me, the idea of a built MVP is a system, like I said in my goal, that
+    helps understand what's going on in the world (that "video game" type of system), in which
+    when I try with the actual real news, it gives us something coherent and accurate.” He asked
+    Claude to do the tenth part of the test-ready goal that was still missing, gave leave “to
+    delete anything for housekeeping purposes”, and said that once it was ready he would connect
+    Claude and see how the system works with real news.
+
+    The missing part was the walk, the seventh outcome of decision 40. The walk of that pass
+    never opened the Cockpit and saw Cameras, Recent imagery, Radio, Context and the voice card
+    only empty or switched off. A Sonnet 5.5 agent that built none of it walked those six
+    surfaces filled, on made-up data, at 1280 by 720, 1440 by 900 and 1920 by 1080, and listed
+    25 findings. Seventeen were faults in what exists. Opus 5.5 agents fixed them, a Sonnet 5.5
+    agent read the change and found nine more points, all fixed, and another ran the checks.
+    Claude directed, merged pull request 47 and installed the build.
+
+    What changed on screen. The mode that lists planes, ships and sites around a place is
+    called Nearby, not Contacts, which was the last old-costume word on the pass's list. A
+    spoken “open Contacts” still works. The Cockpit uses plain words (Planes, Military, Ships,
+    Sites, Bearing, Weather on or off) and its cards no longer overlap or cut their text at the
+    smallest size. A layer that is switched on but not loading reads “On · not loading” instead
+    of “Not available”. The loading note speaks in sentences, such as “Could not load” and “Map
+    sites are not available right now”. Greyed buttons in Radio and Scenes say why. Mission
+    details show a readable time. A panel that scrolls shows that it does. The voice card no
+    longer covers the panel buttons, and the icon-only buttons have names.
+
+    Claude's readings, for the owner to confirm: the words “Nearby”, “Assistant” for the voice
+    card's speaker (it said “GEV”), “Lost track”, “What it carries” (it said “Payload”) and
+    “Flight path” (it said “Ascent path”).
+
+    Left on the owner's list, each a matter of taste or new work, not a fault: the expert words
+    of camera calibration, Recent imagery and the radio receiver, which name real devices and
+    signals; the imagery result strip that runs off the right edge; the map library's own
+    credit box; the Cockpit phrases “Context only” and “Nearest observed or mapped”. Not seen
+    at all, because they need live data or a microphone: Nearby with real planes and ships, a
+    radio playing, the voice card listening. These come with the owner's own test.
+
 ## 6. Risks
 
 - **Stage 1 is bigger than it looks.** Most of its lines are in panels the owner did not write.
@@ -1780,6 +1817,40 @@ merged branches on the PC and on the fork, and the unused release `13419cea`. Ev
 was contained in `main`, and the gate summaries and pictures that the records cite were first
 copied into `qa-artifacts/handoff-2026-11-27/` and `qa-artifacts/handoff-2026-11-28/`. Left for the
 owner to decide: Codex's eleven `gev-one-look-…` folders and the six older `feat/…` branches.
+
+**Test-ready pass, the walk finished.** Pull request 47 merged on 28 November (decision 42). The
+gated head `2dd68164` has the same tree as merge `b20b9ff8`. The full gate ran on the commit
+before it, `db9cfa39`: 30 of its 31 steps and the separate Street level fixture passed, and one
+test failed because it still expected a sentence that the change had reworded. That one line of
+the test was corrected as `2dd68164`, and the five code checks ran again on it and passed: the
+main suite passed 7,352 tests with 10 skipped, and all 14 supplemental tests passed. The browser
+fixture jobs were not run again on `2dd68164`, which differs from `db9cfa39` by that one test file
+and by nothing a browser job reads. The walk made 186 pictures before the change, and the gate
+made the pictures after it. An independent read found nothing that breaks and nine points to fix,
+all fixed before the merge. The earlier pass's private name check and its walk scripts were not
+run again. The findings, the pictures and the gate summaries are in
+`qa-artifacts/handoff-2026-11-28/walk-finish/`.
+
+**Test-ready pass, second clean-up.** On the owner's leave of 28 November (decision 42) these were
+deleted: Codex's eleven `gev-one-look-…` folders and their branches on the PC, twelve merged
+branches on the fork (`codex/one-look-f-l`, `feat/before-a2`, `feat/costume-off`, `feat/frame`,
+`feat/layers-menu`, `feat/tools-menu`, `feat/words-for-numbers` and the five `feat/one-look-…`
+branches), the old test copy `gev-wb-test-all-fix-round-2`, the work folders and branches of pull
+request 47 after its merge, and the oldest installed release `1e2e589e`. Nine draft branches that
+were never merged, and whose content is in `main` in its later form, were first saved as one file,
+`qa-artifacts/handoff-2026-11-28/housekeeping/old-one-look-branches.bundle`. Kept on purpose:
+`gev-story-catalogue`, `gev-panama-newsdesk` (one commit that exists nowhere else),
+`gev-world-board` (research outputs), `gev-archive` and the 24 branches on the fork that are not
+merged into `main`, the roadmap branch among them.
+
+**Test-ready pass, second installation.** On 28 November the build of merge `b20b9ff8` was placed
+beside `8cb32b38` in the installed copy, with the saved data linked as before. Its 479 built files
+are the same, byte for byte, as the build the gate tested. The launcher was pointed at it, and the
+app was stopped and started through Explorer with its login shortcut. The release checker passed
+against the running app: the served entry and its four linked files match the build, and the saved
+board is turn 6 of 2026-11-11 with 256 countries. The app reports no error and rewrote its search
+index at start. `releases\8cb32b38` is kept for going back. Not checked: a page of the installed
+app opened in a browser, a Refresh, live map tiles, a phone.
 
 **The stage 0 mock.** A private artifact, <https://claude.ai/artifact/Xz8cSXbG97cCbXVrkTrPoK>. It
 holds eight boards: the six screens of stage 0, the page of design tokens and the board on how news
