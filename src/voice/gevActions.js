@@ -859,7 +859,7 @@ export function createGevActionRunner({
               cancelled: !current() || Boolean(contextResult?.cancelled),
               error:
                 contextResult?.error ||
-                'Contacts context could not be established for Cockpit entry',
+                'Nearby could not start, so Cockpit could not open',
               context: contextResult
                 ? withContextModeVocabulary(contextResult)
                 : null,
@@ -3644,7 +3644,7 @@ async function aircraftProximityWindowForQuery(
     Math.abs(radiusM - snapshot.radiusM) > 1
   )
     return null;
-  const label = subject.label || subject.id || 'the selected contact';
+  const label = subject.label || subject.id || 'the selected item';
   const radiusKm = Math.round(radiusM / 1000);
   const wanted = layers.filter(
     (layer) => layer === 'flights' || layer === 'military',
@@ -3774,7 +3774,7 @@ async function aircraftProximityWindowForQuery(
       ? { partial: true, unanswered: [...(result.unanswered || [])] }
       : {}),
     display: {
-      scope: `within ${radiusKm} km of ${label} (Contacts window)`,
+      scope: `within ${radiusKm} km of ${label} (Nearby)`,
     },
     coverage,
     // (D) The answer always says whose window it is and which engine produced it.

@@ -27,7 +27,7 @@ export function installationFeedback(stats = {}, now = Date.now()) {
       Number.isFinite(stats.coverage.radiusM)
         ? Math.round(stats.coverage.radiusM / 1000)
         : null;
-    const where = km ? ` within ${km} km of the contact` : ' in view';
+    const where = km ? ` within ${km} km of the selected item` : ' in view';
     if (stats.count === 0) return `No mapped sites${where}`;
     return `${stats.count} mapped site${stats.count === 1 ? '' : 's'}${where}`;
   }

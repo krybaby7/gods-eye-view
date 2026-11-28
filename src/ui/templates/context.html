@@ -77,9 +77,9 @@
         </header>
         <div id="global-context-panel-body" class="cyber-panel-body" data-rail-scroller>
         <div class="global-context-modes kit-seg" role="tablist" aria-label="Context mode">
-          <button id="global-context-flights-btn" class="context-mode-button kit-seg-item" type="button" role="tab" tabindex="0" aria-selected="false" aria-controls="context-flights-view" aria-label="CONTACTS" title="Cycles the nearest contacts of whatever type you select — planes, vessels, installations. Satellites track independently.">
+          <button id="global-context-flights-btn" class="context-mode-button kit-seg-item" type="button" role="tab" tabindex="0" aria-selected="false" aria-controls="context-flights-view" aria-label="Nearby" title="Steps through the nearest planes, ships or sites, whichever kind you choose. Satellites are tracked separately.">
             <span class="material-symbols-outlined" aria-hidden="true">radar</span>
-            <span>CONTACTS</span>
+            <span>Nearby</span>
           </button>
           <button id="global-context-missions-btn" class="context-mode-button kit-seg-item" type="button" role="tab" tabindex="0" aria-selected="false" aria-controls="context-missions-view">
             <span class="material-symbols-outlined" aria-hidden="true">rocket_launch</span>
@@ -87,10 +87,10 @@
           </button>
         </div>
         <div id="context-mode-standby" class="context-mode-standby kit-empty">
-          <span>Contacts show nearby planes, vessels and sites.<br>Space missions show launches and orbital assets.</span>
+          <span>Nearby shows the planes, ships and sites around a place.<br>Space missions shows launches and what is in orbit.</span>
         </div>
         <section id="context-flights-view" class="context-mode-view" role="tabpanel" aria-labelledby="global-context-flights-btn" hidden>
-          <div class="global-context-actions" aria-label="Contact Context actions">
+          <div class="global-context-actions" aria-label="Nearby actions">
             <button id="cockpit-entry" type="button" hidden>
               <span class="material-symbols-outlined" aria-hidden="true">flight</span>
               <span>COCKPIT</span>
@@ -99,8 +99,8 @@
           </div>
           <aside id="military-awareness-panel">
             <div class="military-awareness-standby">
-              <strong>Contacts are off</strong>
-              <span>Select Contacts to see nearby tracked and mapped contacts.</span>
+              <strong>Nearby is off</strong>
+              <span>Choose Nearby to see the planes, ships and sites around this place.</span>
             </div>
           </aside>
         </section>

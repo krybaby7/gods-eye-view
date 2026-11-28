@@ -53,7 +53,7 @@ export function updateContext(info, heading) {
     this.context.dataset.state = 'lost';
     if (this.contextUncertainty) {
       this.contextUncertainty.textContent =
-        'Contact lost · Last known readout · Not an all-clear';
+        'Lost track · Last known readout · Not an all-clear';
     }
     // The cue changes the footer's height; re-run layout once on the way in
     // rather than every frame the contact stays lost.
@@ -61,7 +61,7 @@ export function updateContext(info, heading) {
     this.pushCockpitSignal(
       'context-status',
       'warning',
-      `Contact lost · ${snapshot.subject.label || snapshot.subject.id || 'Subject'}`,
+      `Lost track · ${snapshot.subject.label || snapshot.subject.id || 'Subject'}`,
       'Subject left its feed · Readout shows last known values',
     );
     return;

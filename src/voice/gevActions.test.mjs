@@ -3509,7 +3509,7 @@ test('the Contacts window ranks, filters and formats like any analyst answer', a
     assert.equal(farthest.items[0].distanceKm, 20);
     assert.equal(typeof farthest.items[0].lat, 'number');
     assert.equal(farthest.listed, 1);
-    assert.match(farthest.display.scope, /Contacts window/);
+    assert.match(farthest.display.scope, /\(Nearby\)/);
     const high = await runner('analyst_query', {
       layers: ['flights'], scope: { kind: 'radius', km: 250 }, filters: [{ field: 'altitudeM', op: 'gte', value: 15000 }],
     });
@@ -3696,7 +3696,7 @@ test('Contacts follow-ups filter the cohort that was actually displayed', async 
     assert.equal(followUp.scopeLabel, 'within 250 km of N546PC');
     assert.equal(
       followUp.display.scope,
-      'within 250 km of N546PC (Contacts window)',
+      'within 250 km of N546PC (Nearby)',
     );
     assert.equal(followUp.coverage.scope, 'window:250km@N546PC');
     assert.equal(

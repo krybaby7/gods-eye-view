@@ -245,7 +245,7 @@ test('the Contact panel never hides itself out from under its own NEXT button', 
   assert.match(body, /'BRG —'/);
   // A culled subject holds last-known content behind the CONTACT LOST cue.
   assert.match(body, /readout\.contactLost/);
-  assert.match(body, /Contact lost/);
+  assert.match(body, /Lost track/);
   assert.match(body, /this\.context\.dataset\.state = 'lost'/);
   assert.match(body, /if \(readout\.contactLost\) \{/, 'the CONTACT LOST branch is missing');
   // PREVIOUS/NEXT must be written before any early return, so the operator can
@@ -818,14 +818,14 @@ test('cockpit summary presents the focused item as Contact', () => {
     /<aside id="cockpit-context"[\s\S]*?<\/aside>/,
   );
   assert.ok(match, 'cockpit Contact summary is missing');
-  assert.match(match[0], /aria-label="Contact cockpit summary"/);
-  assert.match(match[0], /class="cockpit-context-kicker">Contact</);
-  assert.match(match[0], /aria-label="Contact navigation"/);
-  assert.match(match[0], /aria-label="Previous — prior visited contact in the 250 km window"/);
-  assert.match(match[0], /aria-label="Next — nearest unvisited contact in the 250 km window"/);
-  assert.match(match[0], /aria-label="Collapse Contact panel"/);
+  assert.match(match[0], /aria-label="Nearby summary"/);
+  assert.match(match[0], /class="cockpit-context-kicker">Nearby</);
+  assert.match(match[0], /aria-label="Nearby navigation"/);
+  assert.match(match[0], /aria-label="Previous — the last item you visited within 250 km"/);
+  assert.match(match[0], /aria-label="Next — the nearest item you have not visited within 250 km"/);
+  assert.match(match[0], /aria-label="Collapse Nearby panel"/);
   assert.doesNotMatch(match[0], />GLOBAL CONTEXT</);
-  assert.match(setContextCollapsed.toString(), /`\$\{expanded \? 'Collapse' : 'Expand'\} Contact panel`/);
+  assert.match(setContextCollapsed.toString(), /`\$\{expanded \? 'Collapse' : 'Expand'\} Nearby panel`/);
 });
 
 test('Cockpit Contact navigation omits the redundant Focus camera action', () => {
@@ -840,9 +840,9 @@ test('Global Context names its mixed contact cycle without changing the stable m
     /<button id="global-context-flights-btn"[\s\S]*?<\/button>/,
   );
   assert.ok(match, 'Global Context contacts button is missing');
-  assert.match(match[0], />CONTACTS</);
-  assert.match(match[0], /aria-label="CONTACTS"/);
-  assert.match(match[0], /title="Cycles the nearest contacts of whatever type you select — planes, vessels, installations\. Satellites track independently\."/);
+  assert.match(match[0], />Nearby</);
+  assert.match(match[0], /aria-label="Nearby"/);
+  assert.match(match[0], /title="Steps through the nearest planes, ships or sites, whichever kind you choose\. Satellites are tracked separately\."/);
   assert.doesNotMatch(match[0], />FLIGHTS</);
 });
 
@@ -861,8 +861,8 @@ test('Global Context standby describes both chooser modes', () => {
     /<div id="context-mode-standby"[\s\S]*?<\/div>/,
   );
   assert.ok(match, 'Global Context standby is missing');
-  assert.match(match[0], /Contacts show nearby planes, vessels and sites\./);
-  assert.match(match[0], /Space missions show launches and orbital assets\./);
+  assert.match(match[0], /Nearby shows the planes, ships and sites around a place\./);
+  assert.match(match[0], /Space missions shows launches and what is in orbit\./);
 });
 
 test('cockpit briefing cycle control keeps its state as the accessible name', () => {
@@ -920,8 +920,8 @@ test('voice Cockpit entry honours a requested contact layer before it enters', (
     /militaryAwarenessLayer\.navigateNext\(\{\s*targetLayer,\s*aircraftClass,\s*origin: 'voice',\s*\}\)/,
     'retargeting reuses filtered navigation with durable voice selection authority',
   );
-  assert.match(retarget, /Cockpit flies aircraft only/, 'non-aircraft layers are refused by name');
-  assert.match(retarget, /No \$\{filtered\}\$\{label\} contact is available to enter/);
+  assert.match(retarget, /Cockpit flies planes only/, 'non-aircraft layers are refused by name');
+  assert.match(retarget, /No \$\{filtered\}\$\{label\} plane nearby to enter/);
 });
 
 test('voice Cockpit entry refuses when the entry gate is shut', () => {
@@ -933,8 +933,8 @@ test('voice Cockpit entry refuses when the entry gate is shut', () => {
     ui.indexOf("if (normalized === 'exit') {"),
   );
   assert.match(branch, /if \(!this\.cockpitView\.isEntryAllowed\?\.\(\)\) \{/);
-  assert.match(branch, /Contacts must be active to enter Cockpit/);
-  assert.match(branch, /Contacts is still starting up/);
+  assert.match(branch, /Turn on Nearby before entering Cockpit/);
+  assert.match(branch, /Nearby is still starting/);
 });
 
 test('cockpit state cannot report entryAllowed while already active', () => {

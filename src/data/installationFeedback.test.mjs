@@ -25,7 +25,7 @@ test('a counted result names what was found and where', () => {
   const coverage = { kind: 'subject', radiusM: 100_000 };
   assert.equal(
     installationFeedback({ status: 'ready', count: 1, coverage }),
-    '1 mapped site within 100 km of the contact',
+    '1 mapped site within 100 km of the selected item',
   );
   assert.equal(
     installationFeedback({ status: 'unavailable', failureReason: 'tiles_unavailable' }),

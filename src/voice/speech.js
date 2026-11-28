@@ -145,7 +145,7 @@ function flyToLocation(result) {
 }
 
 function frameOverhead(result) {
-  const noun = LAYER_NOUNS[result?.layerId] || 'contacts';
+  const noun = LAYER_NOUNS[result?.layerId] || 'items';
   const radius = kilometers(result?.radiusKm);
   if (result?.cancelled) return null;
   if (!result?.ok) {
@@ -186,7 +186,7 @@ function frameOverhead(result) {
         `Within ${radius} of the view`,
         result.detectionEnabled ? 'Labels on' : null,
       ].filter(Boolean),
-      notes: count >= 80 ? ['Framing uses the nearest 80 loaded contacts'] : [],
+      notes: count >= 80 ? ['Framing uses the nearest 80 loaded items'] : [],
     },
     referents,
   };

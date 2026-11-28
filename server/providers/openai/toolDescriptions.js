@@ -116,7 +116,7 @@ export const ACTION_DESCRIPTIONS = {
   },
   set_context_mode: {
     description:
-      'Enter or exit the Global Context sub-mode used by Contacts and Space Missions. Use Contacts only when the user explicitly requests Contacts, and Space Missions only when explicitly requested. A request to open the parent Context panel alone uses set_panel_open and must not activate either sub-mode. Selecting an aircraft does not imply Context.',
+      'Enter or exit the Global Context sub-mode used by Contacts and Space Missions. The screen calls Contacts "Nearby"; "open Nearby" and "open Contacts" both mean mode contacts, and replies call it Nearby. Use Contacts only when the user explicitly requests Nearby or Contacts, and Space Missions only when explicitly requested. A request to open the parent Context panel alone uses set_panel_open and must not activate either sub-mode. Selecting an aircraft does not imply Context.',
     $position: 1,
     parameters: {
       properties: {
