@@ -558,7 +558,7 @@ test('work still in flight keeps its progress number beside a label that has non
   );
   assert.deepEqual(
     { busy: state.busy, label: state.label, progress: state.progressText },
-    { busy: true, label: 'warming roads', progress: '42%' },
+    { busy: true, label: 'Warming roads', progress: '42%' },
   );
   assert.doesNotMatch(state.label, /%/, 'a busy label must not carry its own percentage');
 });
@@ -740,4 +740,15 @@ test('ALPR retry success does not inherit its prior error, including turning the
   const stopping = normalizeLayerLoading({ ...camera({ status: 'unavailable', error: 'Old failure' }), lifecycleState: 'disabling' });
   assert.equal(stopping.error, null);
   assert.equal(stopping.unavailable, false);
+});
+
+test('the traffic chip label always starts with a capital', () => {
+  const busy = reduceTrafficSyncFeedback(
+    null,
+    { enabled: true, stats: { loading: true, loadingLabel: 'syncing LIVE traffic flow' } },
+    0,
+  );
+  assert.equal(busy.label, 'Syncing LIVE traffic flow');
+  const fallback = reduceTrafficSyncFeedback(null, { enabled: true, stats: { loading: true } }, 0);
+  assert.equal(fallback.label, 'Syncing road network');
 });
