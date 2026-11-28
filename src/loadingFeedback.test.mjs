@@ -12,26 +12,26 @@ test('installation retry remains visible after failure dwell without a false spi
   const summary = aggregateLayerLoading([retrySite()]);
   const view = presentLoadingFeedback(createLoadingFeedbackState(), summary, 100);
   assert.equal(view.state, 'retry');
-  assert.equal(view.label, 'OVERPASS TEMPORARILY UNAVAILABLE');
-  assert.match(view.detail, /retrying in 30s/);
+  assert.equal(view.label, 'Map sites are not available right now');
+  assert.match(view.detail, /retrying in 30 s/);
   assert.equal(presentLoadingFeedback(createLoadingFeedbackState(), aggregateLayerLoading([{ ...retrySite(), enabled: false }]), 100), null);
 });
 test('an installation retry never conceals another participant failure', () => {
   const state = { visible: true, phase: 'terminal', terminal: 'error', activeIds: ['military-installations', 'flights'] };
   const summary = aggregateLayerLoading([retrySite(), { id: 'flights', enabled: true, stats: { error: 'Failed' } }]);
-  assert.equal(presentLoadingFeedback(state, summary, 100).label, 'LOAD FAILED');
+  assert.equal(presentLoadingFeedback(state, summary, 100).label, 'Could not load');
   const healthyNow = aggregateLayerLoading([retrySite()]);
-  assert.equal(presentLoadingFeedback({ ...state, failedEventIds: ['flights'] }, healthyNow, 100).label, 'LOAD FAILED');
+  assert.equal(presentLoadingFeedback({ ...state, failedEventIds: ['flights'] }, healthyNow, 100).label, 'Could not load');
 });
 test('a fresh installation retry can finish successfully without inheriting the old error', () => {
   let state = { ...createLoadingFeedbackState(), phase: 'terminal', terminal: 'error', visible: true, activeIds: ['military-installations'] };
   const loading = aggregateLayerLoading([retrySite({ status: 'loading', error: null, loading: true, retryAt: 0, retrying: true })]);
   state = reduceLoadingFeedback(state, loading, 1000);
   state = reduceLoadingFeedback(state, loading, 1200);
-  assert.equal(presentLoadingFeedback(state, loading, 1200).label, 'RETRYING MAPPED SITES');
+  assert.equal(presentLoadingFeedback(state, loading, 1200).label, 'Retrying mapped sites');
   const done = aggregateLayerLoading([retrySite({ status: 'ready', error: null, loading: false, retryAt: 0, retrying: false, count: 3 })]);
   state = reduceLoadingFeedback(state, done, 1500);
-  assert.equal(presentLoadingFeedback(state, done, 1500).label, 'MAPPED SITES LOADED');
+  assert.equal(presentLoadingFeedback(state, done, 1500).label, 'Mapped sites loaded');
 });
 test('turning off a retrying installation layer does not report the old fetch failure as a disable failure', () => {
   const stopping = aggregateLayerLoading([{ ...retrySite(), lifecycleState: 'disabling' }]);
@@ -39,7 +39,7 @@ test('turning off a retrying installation layer does not report the old fetch fa
   state = reduceLoadingFeedback(state, stopping, 1200);
   const off = aggregateLayerLoading([{ ...retrySite({ status: 'idle', error: null, retryAt: 0 }), enabled: false }]);
   state = reduceLoadingFeedback(state, off, 1400);
-  assert.equal(presentLoadingFeedback(state, off, 1400).label, 'LIVE DATA OFF');
+  assert.equal(presentLoadingFeedback(state, off, 1400).label, 'Live data off');
 });
 import {
   aggregateLayerLoading,
@@ -73,14 +73,14 @@ test('universal status notices reuse the standard failure dwell', () => {
 test('acquiring notices persist without a dwell until explicitly cleared', () => {
   const notice = createGlobalStatusNotice('ACQUIRING', 1000, {
     state: 'acquiring',
-    detail: 'SHARED FLIGHT',
+    detail: 'Shared flight',
     persistent: true,
   });
   assert.equal(notice.hideAt, null);
   assert.deepEqual(presentGlobalStatusNotice(notice, 1_000_000), {
     state: 'acquiring',
     label: 'ACQUIRING',
-    detail: 'SHARED FLIGHT',
+    detail: 'Shared flight',
   });
 });
 
@@ -118,7 +118,7 @@ test('universal notice masks active loading only for its own fixed dwell', () =>
   const notice = createGlobalStatusNotice('Shared satellite is unavailable', 300);
 
   assert.equal(presentGlobalLoadingStatus(notice, loading, summary, 301).label, 'Shared satellite is unavailable');
-  assert.equal(presentGlobalLoadingStatus(notice, loading, summary, notice.hideAt).label, 'LOADING LIVE DATA');
+  assert.equal(presentGlobalLoadingStatus(notice, loading, summary, notice.hideAt).label, 'Loading live data');
 });
 
 test('terminal failure preempts a finite notice, whose full dwell starts afterward', () => {
@@ -132,7 +132,7 @@ test('terminal failure preempts a finite notice, whose full dwell starts afterwa
 
   assert.equal(
     presentGlobalLoadingStatus(notice, loading, aggregateLayerLoading([]), 401).label,
-    'LOAD FAILED',
+    'Could not load',
   );
   assert.equal(notice.hideAt, null, 'masked finite notice has not started its dwell');
   loading = reduceLoadingFeedback(loading, aggregateLayerLoading([]), 5300);
@@ -160,18 +160,18 @@ test('persistent acquisition never hides an unrelated manager failure', () => {
   });
   const acquiring = createGlobalStatusNotice('ACQUIRING', 100, {
     state: 'acquiring',
-    detail: 'SHARED FLIGHT',
+    detail: 'Shared flight',
     persistent: true,
   });
 
   assert.deepEqual(presentGlobalLoadingStatus(acquiring, loading, idle, 301), {
     state: 'error',
-    label: 'LOAD FAILED',
+    label: 'Could not load',
     detail: '',
   });
   assert.equal(
     presentGlobalLoadingStatus(acquiring, loading, idle, 300 + LOADING_FAILURE_DWELL_MS - 1).label,
-    'LOAD FAILED',
+    'Could not load',
   );
   loading = reduceLoadingFeedback(loading, idle, 300 + LOADING_FAILURE_DWELL_MS);
   assert.equal(
@@ -232,9 +232,9 @@ test('reveals sustained loading and then a bounded completion state', () => {
   const summary = aggregateLayerLoading([{ id: 'a', name: 'A', lifecycleState: 'enabling' }]);
   const pending = reduceLoadingFeedback(createLoadingFeedbackState(), summary, 100);
   const visible = reduceLoadingFeedback(pending, summary, 300);
-  assert.equal(presentLoadingFeedback(visible, summary, 300).label, 'LOADING LIVE DATA');
+  assert.equal(presentLoadingFeedback(visible, summary, 300).label, 'Loading live data');
   const complete = reduceLoadingFeedback(visible, aggregateLayerLoading([]), 350);
-  assert.equal(presentLoadingFeedback(complete, aggregateLayerLoading([]), 350).label, 'LOAD COMPLETE');
+  assert.equal(presentLoadingFeedback(complete, aggregateLayerLoading([]), 350).label, 'Loaded');
 });
 
 test('terminal loading feedback centers its label without an empty detail slot', () => {
@@ -280,11 +280,11 @@ test('surfaces manager-owned refresh failure and recovery through the shared ban
     type: 'refresh-transition', layerId: 'satellites', refreshEpoch: 1,
   });
   state = reduceLoadingFeedback(state, refreshing, 200);
-  assert.equal(presentLoadingFeedback(state, refreshing, 200).label, 'REFRESHING LIVE DATA');
+  assert.equal(presentLoadingFeedback(state, refreshing, 200).label, 'Refreshing live data');
   state = reduceLoadingFeedback(state, aggregateLayerLoading([]), 250, {
     type: 'refresh-failed', layerId: 'satellites', error: new Error('offline'), refreshEpoch: 1,
   });
-  assert.equal(presentLoadingFeedback(state, aggregateLayerLoading([]), 250).label, 'LOAD FAILED');
+  assert.equal(presentLoadingFeedback(state, aggregateLayerLoading([]), 250).label, 'Could not load');
 
   const recovered = reduceLoadingFeedback(state, refreshing, 6000, {
     type: 'refresh-transition', layerId: 'satellites', refreshEpoch: 2,
@@ -322,7 +322,7 @@ test('AIS first-connect grace expiry reports failure even without a terminal man
   state = reduceLoadingFeedback(state, unavailable, 300);
 
   assert.equal(state.terminal, 'error');
-  assert.equal(presentLoadingFeedback(state, unavailable, 300).label, 'LOAD FAILED');
+  assert.equal(presentLoadingFeedback(state, unavailable, 300).label, 'Could not load');
 });
 
 test('participant stats failure outranks a simultaneous visibility completion', () => {
@@ -373,7 +373,7 @@ test('retains the worst terminal outcome until every concurrent load drains', ()
     type: 'visibility', layerId: 'b', enabled: true,
   });
   assert.equal(state.terminal, 'error');
-  assert.equal(presentLoadingFeedback(state, aggregateLayerLoading([]), 350).label, 'LOAD FAILED');
+  assert.equal(presentLoadingFeedback(state, aggregateLayerLoading([]), 350).label, 'Could not load');
 });
 
 test('retains cancellation across overlapping success and resets it for a later epoch', () => {
@@ -438,15 +438,15 @@ test('describes disable work without reporting it as a completed load', () => {
   }]);
   const pending = reduceLoadingFeedback(createLoadingFeedbackState(), summary, 0);
   const visible = reduceLoadingFeedback(pending, summary, 200);
-  assert.equal(presentLoadingFeedback(visible, summary, 200).label, 'TURNING OFF LIVE DATA');
+  assert.equal(presentLoadingFeedback(visible, summary, 200).label, 'Turning off live data');
   const complete = reduceLoadingFeedback(visible, aggregateLayerLoading([]), 250);
-  assert.equal(presentLoadingFeedback(complete, aggregateLayerLoading([]), 250).label, 'LIVE DATA OFF');
+  assert.equal(presentLoadingFeedback(complete, aggregateLayerLoading([]), 250).label, 'Live data off');
 });
 
-test('a flow failure landing after the roads settle still ends the batch as LOAD FAILED', () => {
+test('a flow failure landing after the roads settle still ends the batch as Could not load', () => {
   // Traffic's 250 ms paint race lets a TomTom request outlive the road load
   // that started it. The layer keeps stats.loading true while it still owns
-  // that request, so the batch cannot close early and report LOAD COMPLETE
+  // that request, so the batch cannot close early and report Loaded
   // over a failure that has not landed yet.
   const sample = (stats) => aggregateLayerLoading([
     { id: 'traffic', name: 'Street Traffic', enabled: true, lifecycleState: 'enabled', stats },
@@ -472,8 +472,8 @@ test('a flow failure landing after the roads settle still ends the batch as LOAD
   assert.equal(state.terminal, 'error');
   assert.equal(
     presentLoadingFeedback(state, flowFailed, 900).label,
-    'LOAD FAILED',
-    'a late flow failure must not be announced as LOAD COMPLETE',
+    'Could not load',
+    'a late flow failure must not be announced as Loaded',
   );
 });
 
@@ -558,7 +558,7 @@ test('work still in flight keeps its progress number beside a label that has non
   );
   assert.deepEqual(
     { busy: state.busy, label: state.label, progress: state.progressText },
-    { busy: true, label: 'warming roads', progress: '42%' },
+    { busy: true, label: 'Warming roads', progress: '42%' },
   );
   assert.doesNotMatch(state.label, /%/, 'a busy label must not carry its own percentage');
 });
@@ -614,7 +614,7 @@ test('aggregates Mapped Installations refresh beside CCTV without changing eithe
   const visible = reduceLoadingFeedback(pending, summary, 200);
   assert.deepEqual(
     presentLoadingFeedback(visible, summary, 200),
-    { state: 'refresh', label: 'REFRESHING LIVE DATA', detail: 'CCTV · Mapped Installations' },
+    { state: 'refresh', label: 'Refreshing live data', detail: 'CCTV · Mapped Installations' },
   );
 });
 
@@ -700,7 +700,7 @@ test('a guidance status such as zoom-in never counts as a participant failure', 
   const settled = aggregateLayerLoading([{ ...zoomIn, stats: { ...zoomIn.stats, loading: false } }]);
   state = reduceLoadingFeedback(state, settled, 1500);
   assert.equal(state.terminal, 'complete');
-  assert.equal(presentLoadingFeedback(state, settled, 1500).label, 'MAPPED SITES LOADED');
+  assert.equal(presentLoadingFeedback(state, settled, 1500).label, 'Mapped sites loaded');
 });
 
 
@@ -715,16 +715,16 @@ test('guidance does not suppress independent manager and feed failures', () => {
 });
 
 test('ALPR retries show a countdown, preserve other failures, and clear when disabled', () => {
-  const camera = { ...retrySite({ error: 'Overpass rate-limited' }), id: 'alpr-cameras', name: 'ALPR cameras' };
+  const camera = { ...retrySite({ error: 'ALPR cameras are busy right now' }), id: 'alpr-cameras', name: 'ALPR cameras' };
   const summary = aggregateLayerLoading([camera]);
   const view = presentLoadingFeedback(createLoadingFeedbackState(), summary, 0);
   assert.equal(view.state, 'retry');
-  assert.equal(view.label, 'OVERPASS RATE-LIMITED');
-  assert.match(view.detail, /ALPR cameras · retrying in 30s/);
+  assert.equal(view.label, 'ALPR cameras are busy right now');
+  assert.match(view.detail, /ALPR cameras · retrying in 30 s/);
   const failed = { visible: true, phase: 'terminal', terminal: 'error', activeIds: ['alpr-cameras', 'flights'] };
   const otherFailure = aggregateLayerLoading([camera, { id: 'flights', enabled: true, stats: { error: 'Failed' } }]);
-  assert.equal(presentLoadingFeedback(failed, otherFailure, 0).label, 'LOAD FAILED');
-  assert.equal(presentLoadingFeedback({ ...failed, failedEventIds: ['flights'] }, summary, 0).label, 'LOAD FAILED');
+  assert.equal(presentLoadingFeedback(failed, otherFailure, 0).label, 'Could not load');
+  assert.equal(presentLoadingFeedback({ ...failed, failedEventIds: ['flights'] }, summary, 0).label, 'Could not load');
   assert.equal(presentLoadingFeedback(createLoadingFeedbackState(), aggregateLayerLoading([{ ...camera, enabled: false }]), 0), null);
 });
 
@@ -733,11 +733,61 @@ test('ALPR retry success does not inherit its prior error, including turning the
   const loading = aggregateLayerLoading([camera({ status: 'loading', loading: true, retrying: true })]);
   let state = reduceLoadingFeedback(createLoadingFeedbackState(), loading, 0);
   state = reduceLoadingFeedback(state, loading, 200);
-  assert.equal(presentLoadingFeedback(state, loading, 200).label, 'RETRYING ALPR CAMERAS');
+  assert.equal(presentLoadingFeedback(state, loading, 200).label, 'Retrying ALPR cameras');
   const done = aggregateLayerLoading([camera({ status: 'ready', count: 3 })]);
   state = reduceLoadingFeedback(state, done, 300);
-  assert.equal(presentLoadingFeedback(state, done, 300).label, 'LOAD COMPLETE');
+  assert.equal(presentLoadingFeedback(state, done, 300).label, 'Loaded');
   const stopping = normalizeLayerLoading({ ...camera({ status: 'unavailable', error: 'Old failure' }), lifecycleState: 'disabling' });
   assert.equal(stopping.error, null);
   assert.equal(stopping.unavailable, false);
+});
+
+test('the traffic chip label always starts with a capital', () => {
+  const busy = reduceTrafficSyncFeedback(
+    null,
+    { enabled: true, stats: { loading: true, loadingLabel: 'syncing LIVE traffic flow' } },
+    0,
+  );
+  assert.equal(busy.label, 'Syncing LIVE traffic flow');
+  const fallback = reduceTrafficSyncFeedback(null, { enabled: true, stats: { loading: true } }, 0);
+  assert.equal(fallback.label, 'Syncing road network');
+});
+
+test('chip labels are written in sentence case and keep acronyms as written', () => {
+  const terminal = (terminal, extra = {}) =>
+    presentLoadingFeedback(
+      { visible: true, phase: 'terminal', terminal, activeIds: ['flights'], ...extra },
+      aggregateLayerLoading([]),
+      0,
+    ).label;
+  assert.equal(terminal('complete'), 'Loaded');
+  assert.equal(terminal('cancelled'), 'Loading stopped');
+  assert.equal(terminal('error'), 'Could not load');
+  const camera = { id: 'alpr-cameras', enabled: true, stats: { status: 'loading', loading: true } };
+  const loading = aggregateLayerLoading([camera]);
+  let state = reduceLoadingFeedback(createLoadingFeedbackState(), loading, 0);
+  state = reduceLoadingFeedback(state, loading, 200);
+  assert.equal(presentLoadingFeedback(state, loading, 200).label, 'Fetching ALPR cameras');
+  const site = { ...retrySite({ status: 'loading', error: null, loading: true, retryAt: 0 }) };
+  const siteLoading = aggregateLayerLoading([site]);
+  state = reduceLoadingFeedback(createLoadingFeedbackState(), siteLoading, 0);
+  state = reduceLoadingFeedback(state, siteLoading, 200);
+  assert.equal(presentLoadingFeedback(state, siteLoading, 200).label, 'Fetching mapped sites');
+  // A retrying ALPR layer's own message is shown exactly as the layer wrote it.
+  const retrying = { ...retrySite({ error: 'ALPR source failed' }), id: 'alpr-cameras' };
+  assert.equal(
+    presentLoadingFeedback(createLoadingFeedbackState(), aggregateLayerLoading([retrying]), 0).label,
+    'ALPR source failed',
+  );
+});
+
+test('a shared item being found reads in plain words on the chip', () => {
+  const calls = [];
+  ShareRestoration.prototype._handleShareTrackingRestoreStatus.call(
+    { _disposed: false, _shareTrackingNoticeGeneration: 0, showStatus: (...args) => calls.push(args) },
+    { classification: 'pending', layerId: 'flights', targetId: 'a', label: 'flight' },
+  );
+  assert.equal(calls[0][0], 'Finding the shared item');
+  assert.equal(calls[0][1].detail, 'Shared flight');
+  assert.equal(calls[0][1].state, 'acquiring');
 });

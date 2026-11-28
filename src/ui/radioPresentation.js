@@ -1,3 +1,44 @@
+import { setDisabledReason } from './disabledReason.js';
+
+/**
+ * Why Radio's station and Stop buttons are greyed, or null when usable.
+ * @param {object} view
+ * @returns {{station: ?string, stop: ?string}}
+ */
+export function radioDisabledReasons({
+  enabled,
+  lifecycleState,
+  uncertain,
+  loading,
+  hasStations,
+  tagFiltered = false,
+  audioState,
+}) {
+  const lifecycle =
+    lifecycleState === 'enabling'
+      ? 'Wait while Radio turns on.'
+      : lifecycleState === 'disabling'
+        ? 'Wait while Radio turns off.'
+        : uncertain
+          ? 'Choose Reconcile first.'
+          : !enabled
+            ? 'Turn on Radio first.'
+            : null;
+  return {
+    station:
+      lifecycle ||
+      (hasStations
+        ? null
+        : loading
+          ? 'Stations are still loading.'
+          : tagFiltered
+            ? 'No stations match this tag.'
+            : 'No stations to play.'),
+    stop:
+      lifecycle || (audioState === 'stopped' ? 'Nothing is playing.' : null),
+  };
+}
+
 /** Render Radio state without making playback or Context decisions. */
 export function renderRadioState(state) {
   if (this.destroyed || !state || !this._radioPanel) return;
@@ -19,6 +60,15 @@ export function renderRadioState(state) {
   const selected = state.selected || null;
   const hasStations = state.filteredCount > 0;
   const activePlayback = ['playing', 'buffering'].includes(state.audioState);
+  const reasons = radioDisabledReasons({
+    enabled,
+    lifecycleState,
+    uncertain,
+    loading: state.loading,
+    hasStations,
+    tagFiltered: Boolean(state.filter) && state.filter !== 'all',
+    audioState: state.audioState,
+  });
   const transitionLabel =
     lifecycleState === 'enabling' ? 'Enabling…' : 'Disabling…';
   const powerLabel = transitioning
@@ -208,14 +258,10 @@ export function renderRadioState(state) {
     else this._radioStationHomepage.removeAttribute('href');
   }
 
-  if (this._radioPrevBtn)
-    this._radioPrevBtn.disabled = !interactive || !hasStations;
-  if (this._radioNextBtn)
-    this._radioNextBtn.disabled = !interactive || !hasStations;
-  if (this._contextRadioMiniPrevBtn)
-    this._contextRadioMiniPrevBtn.disabled = !interactive || !hasStations;
-  if (this._contextRadioMiniNextBtn)
-    this._contextRadioMiniNextBtn.disabled = !interactive || !hasStations;
+  setDisabledReason(this._radioPrevBtn, reasons.station);
+  setDisabledReason(this._radioNextBtn, reasons.station);
+  setDisabledReason(this._contextRadioMiniPrevBtn, reasons.station);
+  setDisabledReason(this._contextRadioMiniNextBtn, reasons.station);
   if (this._cockpitRadioPrevBtn)
     this._cockpitRadioPrevBtn.disabled = !interactive || !hasStations;
   if (this._cockpitRadioNextBtn)
@@ -226,7 +272,7 @@ export function renderRadioState(state) {
       : state.audioState === 'paused'
         ? 'Resume'
         : 'Play';
-    this._radioPlayBtn.disabled = !interactive || !hasStations;
+    setDisabledReason(this._radioPlayBtn, reasons.station);
     this._radioPlayBtn.classList.toggle('active', activePlayback);
     this._radioPlayBtn.textContent = action[0].toUpperCase() + action.slice(1);
     this._radioPlayBtn.setAttribute(
@@ -240,14 +286,13 @@ export function renderRadioState(state) {
       : state.audioState === 'paused'
         ? 'Resume'
         : 'Play';
-    this._contextRadioMiniPlayBtn.disabled = !interactive || !hasStations;
+    setDisabledReason(this._contextRadioMiniPlayBtn, reasons.station, action);
     this._contextRadioMiniPlayBtn.classList.toggle('active', activePlayback);
     this._contextRadioMiniPlayBtn.textContent = activePlayback ? 'Ⅱ' : '▶';
     this._contextRadioMiniPlayBtn.setAttribute(
       'aria-label',
       `${action} ${selected ? 'selected' : 'nearest'} radio station`,
     );
-    this._contextRadioMiniPlayBtn.title = action;
   }
   if (this._cockpitRadioPlayBtn) {
     const action = activePlayback
@@ -264,9 +309,7 @@ export function renderRadioState(state) {
     );
     this._cockpitRadioPlayBtn.title = action;
   }
-  if (this._radioStopBtn)
-    this._radioStopBtn.disabled =
-      !interactive || state.audioState === 'stopped';
+  setDisabledReason(this._radioStopBtn, reasons.stop);
   if (this._radioVolume) this._radioVolume.disabled = !interactive;
   if (this._radioVolume && document.activeElement !== this._radioVolume) {
     this._radioVolume.value = String(Math.round(state.volume * 100));

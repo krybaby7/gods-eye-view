@@ -35,9 +35,9 @@ export function setContextCollapsed(collapsed) {
     this.contextToggle.setAttribute('aria-expanded', String(expanded));
     this.contextToggle.setAttribute(
       'aria-label',
-      `${expanded ? 'Collapse' : 'Expand'} Contact panel`,
+      `${expanded ? 'Collapse' : 'Expand'} Nearby panel`,
     );
-    this.contextToggle.title = `${expanded ? 'Collapse' : 'Expand'} contact panel`;
+    this.contextToggle.title = `${expanded ? 'Collapse' : 'Expand'} Nearby panel`;
     const icon = this.contextToggle.querySelector('.cockpit-disclosure-arrow');
     if (icon) icon.textContent = expanded ? '‹' : '›';
   }

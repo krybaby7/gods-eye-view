@@ -49,7 +49,74 @@ function measure(targetSelector, menuSelector) {
     '#global-loading-status',
   ];
   const byId = (id) => document.getElementById(id);
+  const box = (node, name) => {
+    if (!node?.getClientRects().length) return null;
+    const style = getComputedStyle(node);
+    if (style.visibility !== 'visible' || Number(style.opacity) === 0)
+      return null;
+    const { left, top, right, bottom } = node.getBoundingClientRect();
+    return {
+      name,
+      left,
+      top,
+      right,
+      bottom,
+      fontSize: Number.parseFloat(style.fontSize),
+      fontFamily: style.fontFamily,
+      clipped:
+        node.scrollWidth > node.clientWidth + 1 &&
+        style.textOverflow !== 'ellipsis',
+    };
+  };
+  // Boxes the menu check does not cover: what the status chip and the key
+  // hint must stay off, and the rows inside the two side cards.
+  const hudFigures = [
+    ...document.querySelectorAll(
+      '.cockpit-roll-arc span, .cockpit-pitch-rail span, .cockpit-topline > *, .cockpit-position-readout, .cockpit-compass',
+    ),
+  ]
+    .map((node, index) => box(node, `figure ${index}`))
+    .filter(Boolean);
+  const signalRows = [
+    ...document.querySelectorAll('#cockpit-signal-list > li'),
+  ].map((row) => {
+    const [time, body] = row.children;
+    const [heading, detail] = body?.children || [];
+    const label = heading?.querySelector('.cockpit-signal-target-label');
+    return {
+      row: box(row, 'row'),
+      time: box(time, 'time'),
+      title: box(label || heading, 'title'),
+      tag: box(heading?.querySelector('.cockpit-signal-target-chevron'), 'tag'),
+      detail: box(detail, 'detail'),
+    };
+  });
+  const card = byId('cockpit-context');
+  const cardBox = box(card, 'card');
+  const cardRows = cardBox
+    ? [
+        ...card.querySelectorAll(
+          ':scope > *, .cockpit-context-header > div > *, .cockpit-context-actions, .cockpit-context-qualifier, .cockpit-context-cohorts > *, .cockpit-context-nearest > *, .cockpit-context-footer > *',
+        ),
+      ]
+        .map((node) => box(node, node.id || node.className || node.tagName))
+        .filter(Boolean)
+    : [];
   return {
+    chip: box(byId('global-loading-status'), 'status chip'),
+    hudFigures,
+    signalRows,
+    card: cardBox && {
+      ...cardBox,
+      scrolls:
+        card.scrollHeight > card.clientHeight + 1 &&
+        ['auto', 'scroll'].includes(getComputedStyle(card).overflowY),
+      overflows: card.scrollHeight > card.clientHeight + 1,
+      rows: cardRows,
+      icon: box(byId('cockpit-context-direction'), 'direction'),
+    },
+    hint: box(document.querySelector('.cockpit-help'), 'key hint'),
+    statusLine: box(document.querySelector('#intel-hud .hud-status'), 'status'),
     target: bounds(targetSelector),
     menu: menuSelector ? bounds(menuSelector) : null,
     components: cockpitComponents.map(bounds).filter(Boolean),
@@ -150,6 +217,51 @@ export async function captureCockpit({
     if (stable < 3) throw new Error(`Cockpit ${view} did not settle`);
     const { target, components, menu: menuBox, tickCounts, figures } = data;
     const errors = [];
+    const meet = (a, b) =>
+      Boolean(a && b) &&
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    if (width > 760 && data.chip) {
+      if (data.chip.fontSize < 12) errors.push('status chip text is under 12 px');
+      if (data.hudFigures.some((figure) => meet(data.chip, figure)))
+        errors.push('status chip covers an instrument figure');
+    }
+    for (const [index, row] of data.signalRows.entries()) {
+      const parts = [row.time, row.title, row.tag, row.detail].filter(Boolean);
+      if (
+        meet(row.time, row.title) ||
+        meet(row.time, row.detail) ||
+        meet(row.title, row.tag) ||
+        (row.time && row.title && row.time.right > row.title.left + 1)
+      )
+        errors.push(`signal row ${index + 1} has overlapping text`);
+      if (parts.some((part) => part.clipped))
+        errors.push(`signal row ${index + 1} cuts text without an ellipsis`);
+      if (row.tag && !/Material Symbols/.test(row.tag.fontFamily))
+        errors.push(`signal row ${index + 1} tag shows its icon name as text`);
+      if (row.row && parts.some((part) => part.right > row.row.right + 1))
+        errors.push(`signal row ${index + 1} runs past its edge`);
+    }
+    if (data.card) {
+      const { rows } = data.card;
+      for (const [i, a] of rows.entries())
+        for (const b of rows.slice(i + 1))
+          if (
+            meet(a, b) &&
+            !(a.left <= b.left && a.right >= b.right && a.top <= b.top && a.bottom >= b.bottom) &&
+            !(b.left <= a.left && b.right >= a.right && b.top <= a.top && b.bottom >= a.bottom)
+          )
+            errors.push(`Nearby card: ${a.name} overlaps ${b.name}`);
+      if (data.card.overflows && !data.card.scrolls)
+        errors.push('Nearby card is cut without scrolling');
+      if (data.card.icon && !/Material Symbols/.test(data.card.icon.fontFamily))
+        errors.push('Nearby direction icon shows its name as text');
+    }
+    if (data.hint) {
+      if (data.hint.fontSize < 12) errors.push('key hint text is under 12 px');
+      if (meet(data.hint, data.statusLine))
+        errors.push('key hint is covered by the status line');
+    }
     const overlaps = menuBox
       ? collisions(components, [menuBox]).filter(
           ({ a, b }) => a.selector === menu || b.selector === menu,

@@ -57,7 +57,7 @@ export function createPanel({ state: layerState, services, parts, source }) {
     if (layerState.panel) {
       const markup = `<div class="military-awareness-standby">
       <strong>${layerState.enabled ? 'Context ready' : 'Context is off'}</strong>
-      <span>${layerState.enabled ? 'Select a flight, vessel or mapped site.' : 'Enable Contacts to see nearby tracked and mapped contacts.'}</span>
+      <span>${layerState.enabled ? 'Select a flight, vessel or mapped site.' : 'Turn on Nearby to see the planes, ships and sites around this place.'}</span>
     </div>`;
       layerState.panel.hidden = false;
       if (layerState.panelMarkup !== markup) {
@@ -103,9 +103,9 @@ export function createPanel({ state: layerState, services, parts, source }) {
   function navigationControlsHtml() {
     const canPrevious = layerState.navigationIndex > 0;
     return `<div class="military-awareness-controls" role="group" aria-label="Global Context navigation">
-    <button type="button" class="kit-btn quiet" data-awareness-action="previous" title="Previous — prior visited contact in the 250 km window"${canPrevious ? '' : ' disabled'}>Previous</button>
+    <button type="button" class="kit-btn quiet" data-awareness-action="previous" title="Previous — the last item you visited within 250 km"${canPrevious ? '' : ' disabled'}>Previous</button>
     <button type="button" class="kit-btn quiet" data-awareness-action="focus">Focus</button>
-    <button type="button" class="kit-btn quiet" data-awareness-action="next" title="Next — nearest unvisited contact in the 250 km window"${parts.navigation.canNavigateNext() ? '' : ' disabled'}>Next</button>
+    <button type="button" class="kit-btn quiet" data-awareness-action="next" title="Next — the nearest item you have not visited within 250 km"${parts.navigation.canNavigateNext() ? '' : ' disabled'}>Next</button>
   </div>`;
   }
 

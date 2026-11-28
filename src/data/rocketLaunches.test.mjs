@@ -340,7 +340,7 @@ test('keeps failed-launch mission details truthful without inventing paths', () 
     trajectory: [],
   }, false), {
     orbit: 'PLANNED · Geostationary Transfer Orbit',
-    ascent: 'UNAVAILABLE',
+    ascent: 'Not available',
     replayAvailable: false,
   });
   assert.deepEqual(missionPathPresentation({
@@ -373,7 +373,7 @@ test('describes only renderable successful mission paths', () => {
     trajectory: [{ latitude: 28.5, longitude: -80.5 }],
   }, false), {
     orbit: null,
-    ascent: 'UNAVAILABLE',
+    ascent: 'Not available',
     replayAvailable: false,
   });
 });
@@ -900,7 +900,7 @@ test('formats the launch epoch for ascent and orbit replay labels', () => {
     formatMissionEventTime('2026-06-29T02:25:00Z'),
     '2026-06-29\n02:25:00 UTC',
   );
-  assert.equal(formatMissionEventTime(null), 'UNAVAILABLE');
+  assert.equal(formatMissionEventTime(null), 'Not available');
 });
 
 test('reduces generic launch-site names to their identifying suffix', () => {

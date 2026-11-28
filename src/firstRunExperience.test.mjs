@@ -249,10 +249,11 @@ test('existing named voice views retain their Realtime tool schema', () => {
   // the Situation panel to set_panel_open and the refresh_news tool.
   // Search Layers adds the Searches entries and ask_globe.
   // World Board adds its layer enum values and alias.
-  assert.equal(block.length, 31144, 'serialized tool schema length drifted');
+  // set_context_mode says the screen calls Contacts "Nearby".
+  assert.equal(block.length, 31283, 'serialized tool schema length drifted');
   assert.equal(
     crypto.createHash('sha256').update(block).digest('hex'),
-    '1d5263cf8ed96aeb7ccd01e7c81df0b07300191fb0f7f0cecb4d08fbf55a67ed',
+    'a195927b6f71bfe94295199a770af728d1f5b9f1fd70d6f465232e2b9ad695cc',
     'the first-run missions must ride EXISTING tools: no schema edit, no cache bust',
   );
   const instructions = fs.readFileSync(new URL('../server/providers/openai/instructions.js', import.meta.url), 'utf8');

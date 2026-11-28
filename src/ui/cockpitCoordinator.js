@@ -195,7 +195,7 @@ export class CockpitCoordinator {
     if (!['flights', 'military'].includes(targetLayer)) {
       return {
         ok: false,
-        error: `Cockpit flies aircraft only — ${targetLayer} contacts cannot be entered`,
+        error: `Cockpit flies planes only, not ${targetLayer}`,
       };
     }
     const activeLayer =
@@ -218,7 +218,7 @@ export class CockpitCoordinator {
     const filtered = aircraftClass ? `${aircraftClass} ` : '';
     return {
       ok: false,
-      error: `No ${filtered}${label} contact is available to enter — track one first, or say "next ${label}"`,
+      error: `No ${filtered}${label} plane nearby to enter. Track one first, or say "next ${label}"`,
     };
   }
 
@@ -260,8 +260,8 @@ export class CockpitCoordinator {
           ok: false,
           action: 'control_cockpit',
           error: this._contextModeChanging
-            ? 'Contacts is still starting up — try Cockpit again in a moment'
-            : 'Contacts must be active to enter Cockpit — say "open contacts" first',
+            ? 'Nearby is still starting. Try Cockpit again in a moment.'
+            : 'Turn on Nearby before entering Cockpit: say "open nearby" first.',
           state: this.getCockpitState(),
         };
       }

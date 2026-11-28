@@ -1015,7 +1015,7 @@ try {
   // Loading has explicit copy since the installations reliability update.
   // Keep the numeric/count gates below: wording alone never proves readiness.
   const readsPendingReason = (value) => (
-    /unavailable|stale|Mapped sites not loaded|Fetching mapped sites…/i.test(String(value))
+    /not available|unavailable|stale|Mapped sites not loaded|Fetching mapped sites…/i.test(String(value))
   );
   check(
     'mapped installations load behind Contacts without a false all-clear or a locked Cockpit',

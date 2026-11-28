@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { installationFeedback } from './installationFeedback.js';
 
 test('retry copy follows the real deadline and does not promise an overdue timer fired', () => {
-  assert.equal(installationFeedback({ retryAt: 31000 }, 1000), 'Overpass temporarily unavailable — retrying in 30s');
+  assert.equal(installationFeedback({ retryAt: 31000 }, 1000), 'Map sites are not available right now — retrying in 30 s');
   assert.match(installationFeedback({ retryAt: 31000 }, 32000), /retry pending$/);
-  assert.match(installationFeedback({ retryAt: 241000 }, 1000), /240s$/);
+  assert.match(installationFeedback({ retryAt: 241000 }, 1000), /240 s$/);
 });
 test('only known failure reasons get specific attribution', () => {
-  for (const [failureReason, text] of [['rate_limited', 'rate-limited'], ['timeout', 'timed out'], ['query_failed', 'could not complete']]) {
+  for (const [failureReason, text] of [['rate_limited', 'busy right now'], ['timeout', 'took too long'], ['query_failed', 'did not finish']]) {
     assert.ok(installationFeedback({ status: 'unavailable', failureReason }).includes(text));
   }
-  assert.match(installationFeedback({ status: 'unavailable', failureReason: 'unknown' }), /temporarily unavailable/);
+  assert.match(installationFeedback({ status: 'unavailable', failureReason: 'unknown' }), /^Map sites are not available right now$/);
 });
 test('first fetch, retry, cached data and success have distinct copy', () => {
   assert.equal(installationFeedback({ loading: true }), 'Fetching mapped sites…');
@@ -25,10 +25,10 @@ test('a counted result names what was found and where', () => {
   const coverage = { kind: 'subject', radiusM: 100_000 };
   assert.equal(
     installationFeedback({ status: 'ready', count: 1, coverage }),
-    '1 mapped site within 100 km of the contact',
+    '1 mapped site within 100 km of the selected item',
   );
   assert.equal(
     installationFeedback({ status: 'unavailable', failureReason: 'tiles_unavailable' }),
-    'Map tiles temporarily unavailable',
+    'Map tiles are not available right now',
   );
 });

@@ -32,7 +32,7 @@ export function _initGlobalContextPanel() {
     void this._runUserFacingContextAction(
       (notificationToken) =>
         this._selectContextMode(nextMode, { notificationToken }),
-      'Contacts could not complete the requested transition; try again',
+      'Nearby could not switch. Try again.',
     ).then((succeeded) => {
       if (
         !this.destroyed &&

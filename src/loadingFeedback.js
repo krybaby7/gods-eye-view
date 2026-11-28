@@ -234,7 +234,9 @@ export function reduceTrafficSyncFeedback(
     stats.loading === true ||
     stats.worldJumping === true ||
     (hasProgress && (progressPct < 100 || (stats.prewarmQueueDepth ?? 0) > 0));
-  const label = String(stats.phaseLabel || stats.loadingLabel || '').trim();
+  const raw = String(stats.phaseLabel || stats.loadingLabel || '').trim();
+  // A layer's own label may start lowercase; the chip reads as a sentence.
+  const label = raw && raw[0].toUpperCase() + raw.slice(1);
 
   if (busy) {
     return {
@@ -244,7 +246,7 @@ export function reduceTrafficSyncFeedback(
       // Neutral default: the layer always supplies its own LIVE/SIMULATED
       // label, and a fallback string must never claim a live feed on a
       // keyless build.
-      label: label || 'syncing road network',
+      label: label || 'Syncing road network',
       progressText: hasProgress ? `${progressPct}%` : '...',
     };
   }
@@ -392,10 +394,9 @@ export function presentLoadingFeedback(state, summary, nowMs) {
     );
     return {
       state: 'retry',
-      label: (
-        camera.cameraRetry.error || 'Overpass temporarily unavailable'
-      ).toUpperCase(),
-      detail: `ALPR cameras · ${seconds ? `retrying in ${seconds}s` : 'retry pending'}`,
+      label:
+        camera.cameraRetry.error || 'ALPR cameras are not available right now',
+      detail: `ALPR cameras · ${seconds ? `retrying in ${seconds} s` : 'retry pending'}`,
     };
   }
 
@@ -415,23 +416,23 @@ export function presentLoadingFeedback(state, summary, nowMs) {
   if (site && !summary.active.length && !otherFailure) {
     const message = installationFeedback(site.installationRetry);
     const [label, detail] = message.split(' — ');
-    return { state: 'retry', label: label.toUpperCase(), detail: detail || '' };
+    return { state: 'retry', label, detail: detail || '' };
   }
   if (!state?.visible) return null;
   if (state.phase === 'terminal') {
     const labels = {
-      complete: 'LOAD COMPLETE',
-      cancelled: 'LOAD CANCELLED',
-      error: 'LOAD FAILED',
+      complete: 'Loaded',
+      cancelled: 'Loading stopped',
+      error: 'Could not load',
     };
     const label =
       state.operation === 'disabling' && state.terminal === 'complete'
-        ? 'LIVE DATA OFF'
+        ? 'Live data off'
         : state.terminal === 'complete' &&
             state.activeIds?.length === 1 &&
             state.activeIds[0] === 'military-installations'
-          ? 'MAPPED SITES LOADED'
-          : labels[state.terminal] || 'LOAD COMPLETE';
+          ? 'Mapped sites loaded'
+          : labels[state.terminal] || 'Loaded';
     return { state: state.terminal, label, detail: '' };
   }
   const active = summary.active;
@@ -439,8 +440,8 @@ export function presentLoadingFeedback(state, summary, nowMs) {
     return {
       state: 'loading',
       label: active[0].cameraRetry.retrying
-        ? 'RETRYING ALPR CAMERAS'
-        : 'FETCHING ALPR CAMERAS',
+        ? 'Retrying ALPR cameras'
+        : 'Fetching ALPR cameras',
       detail: 'OpenStreetMap · Overpass',
     };
   }
@@ -453,17 +454,17 @@ export function presentLoadingFeedback(state, summary, nowMs) {
     return {
       state: 'loading',
       label: active[0].installationRetry.retrying
-        ? 'RETRYING MAPPED SITES'
-        : 'FETCHING MAPPED SITES',
+        ? 'Retrying mapped sites'
+        : 'Fetching mapped sites',
       detail: 'OpenStreetMap · Overpass',
     };
   }
   const elapsed = Math.max(0, nowMs - state.startedAt);
   const label = summary.disabling
-    ? 'TURNING OFF LIVE DATA'
+    ? 'Turning off live data'
     : summary.refresh
-      ? 'REFRESHING LIVE DATA'
-      : 'LOADING LIVE DATA';
+      ? 'Refreshing live data'
+      : 'Loading live data';
   const names = active
     .slice(0, 2)
     .map((record) => record.label)
