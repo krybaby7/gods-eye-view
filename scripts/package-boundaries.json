@@ -651,6 +651,7 @@
       "src/ui/radioControls.js",
       "src/ui/radioBindings.js",
       "src/ui/radioPresentation.js",
+      "src/ui/disabledReason.js",
       "src/ui/radioTunerModel.js"
     ],
     "external": []
@@ -720,7 +721,8 @@
     "modules": [
       "src/ui/scenes.js",
       "src/ui/sceneControls.js",
-      "src/ui/scenePresentation.js"
+      "src/ui/scenePresentation.js",
+      "src/ui/disabledReason.js"
     ],
     "external": []
   },
@@ -831,6 +833,7 @@
       "src/ui/radioBindings.js",
       "src/ui/radioControls.js",
       "src/ui/radioPresentation.js",
+      "src/ui/disabledReason.js",
       "src/ui/radioTunerModel.js",
       "src/ui/recordingControls.js",
       "src/ui/rightPanelRail.js",
@@ -938,6 +941,7 @@
       "src/ui/scenes.js",
       "src/ui/sceneControls.js",
       "src/ui/scenePresentation.js",
+      "src/ui/disabledReason.js",
       "src/contextModePolicy.js",
       "src/director/clock.js",
       "src/director/timeline.js",
@@ -1213,6 +1217,7 @@
       "src/layers/launches/orbitRendering.js",
       "src/layers/launches/overlays.js",
       "src/layers/launches/panel.js",
+      "src/layers/launches/missionTime.js",
       "src/layers/launches/paths.js",
       "src/layers/launches/policy.js",
       "src/layers/launches/policyHelpers.js",
@@ -1935,6 +1940,7 @@
       "src/layers/launches/orbitRendering.js",
       "src/layers/launches/overlays.js",
       "src/layers/launches/panel.js",
+      "src/layers/launches/missionTime.js",
       "src/layers/launches/paths.js",
       "src/layers/launches/policy.js",
       "src/layers/launches/policyHelpers.js",
@@ -2163,6 +2169,7 @@
       "src/ui/radioBindings.js",
       "src/ui/radioControls.js",
       "src/ui/radioPresentation.js",
+      "src/ui/disabledReason.js",
       "src/ui/radioTunerModel.js",
       "src/ui/recordingControls.js",
       "src/ui/rightPanelRail.js",
@@ -2742,6 +2749,7 @@
       "src/layers/launches/orbitRendering.js",
       "src/layers/launches/overlays.js",
       "src/layers/launches/panel.js",
+      "src/layers/launches/missionTime.js",
       "src/layers/launches/paths.js",
       "src/layers/launches/policy.js",
       "src/layers/launches/policyHelpers.js",
