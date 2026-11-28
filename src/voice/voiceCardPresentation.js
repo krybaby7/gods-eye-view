@@ -267,7 +267,7 @@ export function voiceCardView(state) {
   return {
     visible: Boolean(state.visible),
     busy: running,
-    phase: running ? 'WORKING' : state.steps.length ? 'DONE' : '',
+    phase: running ? 'Working' : state.steps.length ? 'Done' : '',
     user: {
       visible: state.user !== null,
       text: state.user || '…',

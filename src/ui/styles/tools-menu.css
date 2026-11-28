@@ -487,6 +487,25 @@ body.gev-frame #command-dock > #gev-voice-control {
   box-shadow: none;
 }
 
+/* The voice card stands on the dock's own point, the globe's centre, and
+   steps left when it would reach the rail's collapsed panel buttons. */
+body.gev-frame #command-dock > #gev-voice-control {
+  position: absolute;
+  right: auto;
+  bottom: 0;
+  left: 0;
+}
+
+body.gev-frame #command-dock > #gev-voice-control > .gev-voice-card {
+  --voice-card-width: clamp(18rem, 26vw, 22rem);
+  width: var(--voice-card-width);
+  margin-left: min(
+    0px,
+    100vw - var(--frame-right) - var(--left-collapsed-width) - 2 *
+      var(--space-3) - var(--frame-globe-centre) - var(--voice-card-width) / 2
+  );
+}
+
 body.gev-frame
   #gev-voice-control
   > :not(.gev-voice-card, .gev-voice-error-tray) {
