@@ -3,6 +3,7 @@ import {
   MISSION_CLOSE_VIEW_RANGE_M,
   MISSION_GLOBE_VIEW_RANGE_M,
 } from './policy.js';
+import { formatMissionLaunchTime } from './missionTime.js';
 
 export function createPanel({ state: layerState, services, parts, source }) {
   /**
@@ -197,7 +198,10 @@ export function createPanel({ state: layerState, services, parts, source }) {
         ? launch.launchSite
         : null,
     );
-    setMissionPanelField('[data-mission-time]', launch.launchTime);
+    setMissionPanelField(
+      '[data-mission-time]',
+      formatMissionLaunchTime(launch.launchTime),
+    );
     const pathPresentation = parts.policyHelpers.missionPathPresentation(
       launch,
       layerState._replayTracks.has(launch.id),
@@ -229,7 +233,11 @@ export function createPanel({ state: layerState, services, parts, source }) {
     }
     layerState._missionPanel.querySelector(
       '[data-mission-payloads]',
-    ).innerHTML = missionTableRows(payloadRows, 3, 'Payload data unavailable');
+    ).innerHTML = missionTableRows(
+      payloadRows,
+      3,
+      'No details of what it carries.',
+    );
     const stageRows = launch.recoveryStages.map((stage) => {
       const endpoint = stage.endpoint;
       const destination =
@@ -452,7 +460,7 @@ export function createPanel({ state: layerState, services, parts, source }) {
       'aria-label',
       'Selected Space Mission',
     );
-    layerState._missionPanel.innerHTML = `<div class="space-mission-view-header"><span>Selected space mission</span><button type="button" class="kit-iconbtn" data-mission-close title="Show all missions" aria-label="Deselect mission">×</button></div><div class="space-mission-detail"><strong data-mission-title>Mission</strong><span data-mission-field data-mission-provider></span><span data-mission-field>Status · <b data-mission-status></b></span><span data-mission-field>Launch site · <b data-mission-site></b></span><span data-mission-field>Launch time · <b data-mission-time></b></span><span data-mission-field>Orbit · <b data-mission-orbit></b></span><span>Ascent path · <b data-mission-ascent-source></b></span><span data-mission-field>Current distance from Earth · <b data-mission-distance></b></span><span data-mission-field>Satellite speed · <b data-mission-speed></b></span></div><section class="mission-data-section"><h4>Payload</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>Name</th><th>Type</th><th>Destination</th></tr></thead><tbody data-mission-payloads></tbody></table></div></section><section class="mission-data-section" data-mission-stages-section><h4>Stage re-entry and recovery</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>Stage</th><th>Status</th><th>Final position</th></tr></thead><tbody data-mission-stages></tbody></table></div></section><div class="mission-replay-speed-control"><div class="mission-replay-speed-header"><label for="space-mission-replay-speed">Replay speed</label><output class="gev-slider-value" for="space-mission-replay-speed" data-mission-replay-speed-output>1×</output></div><input id="space-mission-replay-speed" class="gev-quantitative-slider" type="range" min="0.25" max="4" step="0.25" value="1" data-mission-replay-speed aria-label="Replay speed multiplier"><div class="mission-replay-speed-scale" aria-hidden="true"><span>0.25×</span><span>1×</span><span>4×</span></div></div><div class="mission-action-row"><button type="button" class="mission-focus-button kit-btn quiet" data-mission-focus>Focus</button><button type="button" class="mission-replay-button kit-btn quiet" data-mission-replay aria-pressed="false">Replay ascent</button></div><div class="space-mission-nav"><button type="button" class="mission-nav-button kit-btn quiet" data-mission-prev title="Previous mission"><span aria-hidden="true">‹</span> Previous</button><span class="mission-nav-index" data-mission-index>—</span><button type="button" class="mission-nav-button kit-btn quiet" data-mission-next title="Next mission">Next <span aria-hidden="true">›</span></button></div><button type="button" class="kit-btn quiet" data-mission-show-all>Show all missions</button>`;
+    layerState._missionPanel.innerHTML = `<div class="space-mission-view-header"><span>Selected space mission</span><button type="button" class="kit-iconbtn" data-mission-close title="Show all missions" aria-label="Deselect mission">×</button></div><div class="space-mission-detail"><strong data-mission-title>Mission</strong><span data-mission-field data-mission-provider></span><span data-mission-field>Status · <b data-mission-status></b></span><span data-mission-field>Launch site · <b data-mission-site></b></span><span data-mission-field>Launch time · <b data-mission-time></b></span><span data-mission-field>Orbit · <b data-mission-orbit></b></span><span>Flight path · <b data-mission-ascent-source></b></span><span data-mission-field>Current distance from Earth · <b data-mission-distance></b></span><span data-mission-field>Satellite speed · <b data-mission-speed></b></span></div><section class="mission-data-section"><h4>What it carries</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>Name</th><th>Type</th><th>Destination</th></tr></thead><tbody data-mission-payloads></tbody></table></div></section><section class="mission-data-section" data-mission-stages-section><h4>Stage re-entry and recovery</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>Stage</th><th>Status</th><th>Final position</th></tr></thead><tbody data-mission-stages></tbody></table></div></section><div class="mission-replay-speed-control"><div class="mission-replay-speed-header"><label for="space-mission-replay-speed">Replay speed</label><output class="gev-slider-value" for="space-mission-replay-speed" data-mission-replay-speed-output>1×</output></div><input id="space-mission-replay-speed" class="gev-quantitative-slider" type="range" min="0.25" max="4" step="0.25" value="1" data-mission-replay-speed aria-label="Replay speed multiplier"><div class="mission-replay-speed-scale" aria-hidden="true"><span>0.25×</span><span>1×</span><span>4×</span></div></div><div class="mission-action-row"><button type="button" class="mission-focus-button kit-btn quiet" data-mission-focus>Focus</button><button type="button" class="mission-replay-button kit-btn quiet" data-mission-replay aria-pressed="false">Replay ascent</button></div><div class="space-mission-nav"><button type="button" class="mission-nav-button kit-btn quiet" data-mission-prev title="Previous mission"><span aria-hidden="true">‹</span> Previous</button><span class="mission-nav-index" data-mission-index>—</span><button type="button" class="mission-nav-button kit-btn quiet" data-mission-next title="Next mission">Next <span aria-hidden="true">›</span></button></div><button type="button" class="kit-btn quiet" data-mission-show-all>Show all missions</button>`;
     layerState._missionPanel
       .querySelector('.mission-action-row')
       .insertAdjacentHTML(

@@ -1077,12 +1077,23 @@ body.gev-frame #intel-hud .hud-status {
 }
 
 body.gev-frame .hud-status-line {
+  flex: 1 1 0;
   flex-wrap: nowrap;
   justify-content: flex-start;
   column-gap: 14px;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  container: hud-status / inline-size;
+}
+
+/* Where the credit leaves less room than altitude and time need (1280 wide),
+   the time goes rather than being cut mid-figure under the credit; the top
+   bar still carries the date. */
+@container hud-status (max-width: 240px) {
+  body.gev-frame .hud-time-reading {
+    display: none;
+  }
 }
 
 /* Figures and codes in monospace; the words beside them stay in the sans
@@ -1167,8 +1178,9 @@ body.gev-frame :is(#traffic-sync-chip, #cctv-sync-chip) {
   left: var(--frame-globe-centre);
 }
 
+/* One chip's height (33 px) and a gap below the traffic chip. */
 body.gev-frame #cctv-sync-chip {
-  top: calc(var(--frame-top) + 132px);
+  top: calc(var(--frame-top) + 98px + 33px + var(--space-2));
 }
 
 body.gev-frame .hud-ais-vessel {

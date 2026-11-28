@@ -234,7 +234,9 @@ export function reduceTrafficSyncFeedback(
     stats.loading === true ||
     stats.worldJumping === true ||
     (hasProgress && (progressPct < 100 || (stats.prewarmQueueDepth ?? 0) > 0));
-  const label = String(stats.phaseLabel || stats.loadingLabel || '').trim();
+  const raw = String(stats.phaseLabel || stats.loadingLabel || '').trim();
+  // A layer's own label may start lowercase; the chip reads as a sentence.
+  const label = raw && raw[0].toUpperCase() + raw.slice(1);
 
   if (busy) {
     return {
@@ -244,7 +246,7 @@ export function reduceTrafficSyncFeedback(
       // Neutral default: the layer always supplies its own LIVE/SIMULATED
       // label, and a fallback string must never claim a live feed on a
       // keyless build.
-      label: label || 'syncing road network',
+      label: label || 'Syncing road network',
       progressText: hasProgress ? `${progressPct}%` : '...',
     };
   }

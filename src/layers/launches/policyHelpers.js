@@ -83,7 +83,7 @@ export function createPolicyHelpers({
           ? 'SUPPLIED TRAJECTORY POINTS'
           : replayAvailable
             ? 'RECONSTRUCTED ESTIMATE'
-            : 'UNAVAILABLE',
+            : 'Not available',
       replayAvailable: Boolean(replayAvailable),
     };
   }
