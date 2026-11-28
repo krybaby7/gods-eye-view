@@ -153,3 +153,59 @@ test('two feeds on one band are told apart by their ordinal labels', () => {
     'Decoder feeds: 1090 · 978 MHz UAT #1 · 978 MHz UAT #2 · read while Local ADS-B is on',
   );
 });
+
+test('each greyed receiver button carries its reason', () => {
+  const base = {
+    status: 'idle',
+    mode: 'fm',
+    connected: false,
+    webUsbSupported: true,
+    locationStatus: 'idle',
+    frequencyHz: 98_500_000,
+    volume: 0.8,
+    gain: 'auto',
+  };
+  const idle = localSdrCardView(base).reasons;
+  assert.equal(idle.connect, null);
+  assert.equal(idle.tune, 'Connect a receiver first.');
+  assert.equal(idle.seek, 'Connect a receiver first.');
+  const noUsb = localSdrCardView({ ...base, webUsbSupported: false }).reasons;
+  assert.match(noUsb.connect, /cannot reach USB/);
+  const connecting = localSdrCardView({ ...base, status: 'connecting' });
+  assert.equal(connecting.reasons.mode, 'Wait while the receiver connects.');
+  const adsb = localSdrCardView({ ...base, connected: true, mode: 'adsb' });
+  assert.equal(adsb.reasons.tune, 'Switch to FM first.');
+  const streaming = localSdrCardView({
+    ...base,
+    connected: true,
+    status: 'streaming',
+  });
+  assert.equal(streaming.reasons.seek, null);
+  assert.equal(streaming.reasons.tune, null);
+  // Each reason matches the disabled state the card already derived.
+  for (const view of [localSdrCardView(base), connecting, adsb, streaming]) {
+    assert.equal(Boolean(view.reasons.tune), view.tuneDisabled);
+    assert.equal(Boolean(view.reasons.seek), view.seekDisabled);
+    assert.equal(Boolean(view.reasons.connect), view.connectDisabled);
+  }
+});
+
+test('Seek asks to wait only while the receiver is getting FM ready', () => {
+  const fm = {
+    ...idle,
+    connected: true,
+    mode: 'fm',
+  };
+  for (const status of ['idle', 'error'])
+    assert.equal(
+      localSdrCardView({ ...fm, status }).reasons.seek,
+      'FM is not playing.',
+      `a ${status} receiver will not start playing by waiting`,
+    );
+  for (const status of ['connecting', 'tuning'])
+    assert.match(localSdrCardView({ ...fm, status }).reasons.seek, /^Wait /);
+  assert.equal(
+    localSdrCardView({ ...fm, status: 'streaming' }).reasons.seek,
+    null,
+  );
+});

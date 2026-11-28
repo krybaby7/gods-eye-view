@@ -275,7 +275,7 @@ export function createAlprCamerasLayer({ source, services } = {}) {
       state.stale = Boolean(state.lastUpdate);
       setAlprStatus(
         'unavailable',
-        error?.message || 'Camera source temporarily unavailable',
+        error?.message || 'ALPR cameras are not available right now',
       );
       if (!isUnavailableCapability(error)) scheduleUnavailableRetry();
     } finally {

@@ -32,7 +32,7 @@ test('a wide-view pack failure names the unavailable data without an API fallbac
           status: 'unavailable',
           failureReason: error.failureReason,
         }),
-        'Mapped names temporarily unavailable',
+        'Site names are not available right now',
       );
       return true;
     },

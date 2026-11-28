@@ -147,3 +147,22 @@ test('shared panel hooks affect only opted-in rail surfaces without overriding d
     /body:is\(\.ui-clean-view, \.recording-mode\)[^{]+\{[^}]*visibility: hidden !important;[^}]*pointer-events: none !important;/,
   );
 });
+
+test('the scroll cue never shows on a collapsed panel', () => {
+  assert.match(
+    read('./styles/kit.css'),
+    /\.panel-collapsible\.collapsed \.kit-scroll-cue::after\s*\{\s*content: none;/,
+  );
+  // Every cue sits inside a collapsible panel, so that rule reaches all of them.
+  for (const template of ['./templates/context.html', './templates/layer-panels.html']) {
+    const cues = htmlNodes(read(template)).filter(({ classes }) =>
+      classes.has('kit-scroll-cue'),
+    );
+    assert.ok(cues.length > 0, template);
+    for (const cue of cues) {
+      let node = cue.parent;
+      while (node && !node.classes?.has('panel-collapsible')) node = node.parent;
+      assert.ok(node, `${template}: a scroll cue outside a collapsible panel`);
+    }
+  }
+});

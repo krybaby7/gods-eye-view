@@ -56,7 +56,39 @@ export function localSdrCardView(state) {
   const adsbActive = state.mode === 'adsb';
   const fmInteractive =
     state.connected && fmActive && state.status === 'streaming';
+  const busy =
+    state.status === 'connecting'
+      ? 'Wait while the receiver connects.'
+      : state.status === 'tuning'
+        ? 'Wait while the receiver tunes.'
+        : null;
+  const noUsb = state.webUsbSupported
+    ? null
+    : 'This browser cannot reach USB devices. Use Chrome or Edge.';
+  const fmNeeds = !state.connected
+    ? 'Connect a receiver first.'
+    : !fmActive
+      ? 'Switch to FM first.'
+      : null;
   return {
+    reasons: {
+      connect: busy || noUsb,
+      mode: busy,
+      locate:
+        state.locationStatus === 'requesting' ? 'Finding your location.' : null,
+      changeDevice: busy || noUsb,
+      tune: fmNeeds || busy,
+      seek:
+        fmNeeds ||
+        busy ||
+        (state.status !== 'streaming'
+          ? ['connecting', 'tuning'].includes(state.status)
+            ? 'Wait until FM is playing.'
+            : 'FM is not playing.'
+          : state.seeking
+            ? 'Already seeking a station.'
+            : null),
+    },
     connectionLabel: state.connected
       ? adsbActive
         ? `${state.aircraftHeard || 0} heard`

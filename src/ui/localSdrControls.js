@@ -4,6 +4,7 @@ import {
   localSdrFeedLine,
   localSdrFmAudioActive,
 } from './localSdrPresentation.js';
+import { setDisabledReason } from './disabledReason.js';
 
 const ELEMENT_IDS = Object.freeze({
   card: 'sdr-radio-card',
@@ -214,7 +215,7 @@ export class LocalSdrControls {
     el.connectionState?.classList.toggle('active', view.connectionActive);
     if (el.connect) {
       setText(el.connect, view.connectLabel);
-      el.connect.disabled = view.connectDisabled;
+      setDisabledReason(el.connect, view.reasons.connect);
       el.connect.classList.toggle('active', view.connectPressed);
       el.connect.setAttribute('aria-pressed', String(view.connectPressed));
     }
@@ -225,14 +226,14 @@ export class LocalSdrControls {
       if (!button) continue;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
-      button.disabled = view.modeDisabled;
+      setDisabledReason(button, view.reasons.mode);
     }
     if (el.locate) {
       setText(el.locate, view.locateLabel);
-      el.locate.disabled = view.locateDisabled;
+      setDisabledReason(el.locate, view.reasons.locate);
       el.locate.classList.toggle('active', view.locateActive);
     }
-    if (el.changeDevice) el.changeDevice.disabled = view.changeDeviceDisabled;
+    setDisabledReason(el.changeDevice, view.reasons.changeDevice);
     if (el.gain) {
       if (doc?.activeElement !== el.gain && el.gain.value !== view.gainValue)
         el.gain.value = view.gainValue;
@@ -248,9 +249,9 @@ export class LocalSdrControls {
       if (doc?.activeElement !== el.frequency && view.frequencyValue !== null)
         el.frequency.value = view.frequencyValue;
     }
-    if (el.tune) el.tune.disabled = view.tuneDisabled;
-    if (el.seekBack) el.seekBack.disabled = view.seekDisabled;
-    if (el.seekForward) el.seekForward.disabled = view.seekDisabled;
+    setDisabledReason(el.tune, view.reasons.tune);
+    setDisabledReason(el.seekBack, view.reasons.seek);
+    setDisabledReason(el.seekForward, view.reasons.seek);
     if (el.volume) {
       if (doc?.activeElement !== el.volume)
         el.volume.value = String(view.volumePercent);

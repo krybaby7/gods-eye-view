@@ -318,10 +318,10 @@ async function main() {
     for (const outcome of refreshFeedback) {
       const passed = !outcome.missing
         && outcome.working.hidden === false
-        && outcome.working.label === 'REFRESHING LIVE DATA'
+        && outcome.working.label === 'Refreshing live data'
         && outcome.working.detail.includes(outcome.name)
         && outcome.failed.hidden === false
-        && outcome.failed.label === 'LOAD FAILED'
+        && outcome.failed.label === 'Could not load'
         && outcome.failed.state === 'error'
         && outcome.managerError?.includes('QA refresh failure')
         && outcome.recoveredError === null

@@ -125,8 +125,8 @@ try {
     };
     const { setSplitFlapText } = await import('/src/splitFlap.js');
     const feedbackLabel = document.getElementById('global-loading-label');
-    setSplitFlapText(feedbackLabel, 'CHECKING LIVE DATA');
-    setSplitFlapText(feedbackLabel, 'LOAD COMPLETE');
+    setSplitFlapText(feedbackLabel, 'Checking live data');
+    setSplitFlapText(feedbackLabel, 'Loaded');
     const permanentText =
       feedbackLabel.querySelector('.gev-flap-text')?.firstChild;
     let stateNotifications = 0;
@@ -211,7 +211,7 @@ try {
           permanentText?.nodeType === Node.TEXT_NODE &&
           feedbackLabel.querySelector('.gev-flap-text')?.firstChild ===
             permanentText &&
-          permanentText.data === 'LOAD COMPLETE' &&
+          permanentText.data === 'Loaded' &&
           !feedbackLabel.classList.contains('gev-flap-active') &&
           feedbackLabel.querySelector('.gev-flap-cells')?.childNodes.length ===
             0,

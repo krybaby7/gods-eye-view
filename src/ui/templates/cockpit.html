@@ -99,30 +99,30 @@
       <span id="cockpit-clock">--:--:--Z</span>
       <span id="cockpit-position">--° · --°</span>
     </div>
-    <aside id="cockpit-context" class="cockpit-context-window kit-panel" aria-label="Contact cockpit summary" hidden>
+    <aside id="cockpit-context" class="cockpit-context-window kit-panel" aria-label="Nearby summary" hidden>
       <header class="cockpit-context-header">
         <div>
-          <span class="cockpit-context-kicker">Contact</span>
-          <strong id="cockpit-context-subject">Contacts · 250 km</strong>
+          <span class="cockpit-context-kicker">Nearby</span>
+          <strong id="cockpit-context-subject">Nearby · 250 km</strong>
         </div>
-        <nav class="cockpit-context-actions" aria-label="Contact navigation">
-          <button id="cockpit-context-previous" class="kit-iconbtn" type="button" aria-label="Previous — prior visited contact in the 250 km window" title="Previous — prior visited contact in the 250 km window">
+        <nav class="cockpit-context-actions" aria-label="Nearby navigation">
+          <button id="cockpit-context-previous" class="kit-iconbtn" type="button" aria-label="Previous — the last item you visited within 250 km" title="Previous — the last item you visited within 250 km">
             <span aria-hidden="true">⏮</span>
           </button>
-          <button id="cockpit-context-next" class="kit-iconbtn" type="button" aria-label="Next — nearest unvisited contact in the 250 km window" title="Next — nearest unvisited contact in the 250 km window">
+          <button id="cockpit-context-next" class="kit-iconbtn" type="button" aria-label="Next — the nearest item you have not visited within 250 km" title="Next — the nearest item you have not visited within 250 km">
             <span aria-hidden="true">⏭</span>
           </button>
-          <button id="cockpit-context-toggle" class="kit-iconbtn" type="button" aria-label="Collapse Contact panel" aria-expanded="true" title="Collapse contact panel">
+          <button id="cockpit-context-toggle" class="kit-iconbtn" type="button" aria-label="Collapse Nearby panel" aria-expanded="true" title="Collapse Nearby panel">
             <span class="cockpit-disclosure-arrow" aria-hidden="true">‹</span>
           </button>
         </nav>
         <span class="cockpit-context-qualifier">Context only</span>
       </header>
       <div class="cockpit-context-cohorts" role="list" aria-label="Nearby cohort counts">
-        <div role="listitem" data-context-cohort="flights"><span>FLT</span><strong>—</strong><small>OpenSky</small></div>
-        <div role="listitem" data-context-cohort="military"><span>MIL</span><strong>—</strong><small>adsb.lol</small></div>
-        <div role="listitem" data-context-cohort="ais-live-vessels"><span>AIS</span><strong>—</strong><small>AISStream</small></div>
-        <div role="listitem" data-context-cohort="military-installations"><span>SITE</span><strong>—</strong><small>OpenStreetMap</small></div>
+        <div role="listitem" data-context-cohort="flights"><span>Planes</span><strong>—</strong><small>OpenSky</small></div>
+        <div role="listitem" data-context-cohort="military"><span>Military</span><strong>—</strong><small>adsb.lol</small></div>
+        <div role="listitem" data-context-cohort="ais-live-vessels"><span>Ships</span><strong>—</strong><small>AISStream</small></div>
+        <div role="listitem" data-context-cohort="military-installations"><span>Sites</span><strong>—</strong><small>OpenStreetMap</small></div>
       </div>
       <div class="cockpit-context-nearest">
         <span id="cockpit-context-direction" class="material-symbols-outlined" aria-hidden="true">navigation</span>
@@ -134,7 +134,7 @@
         <span id="cockpit-context-distance">—</span>
       </div>
       <footer class="cockpit-context-footer">
-        <span id="cockpit-context-uncertainty">Available inputs only · Not an all-clear</span>
+        <span id="cockpit-context-uncertainty">Available inputs only · This does not mean the area is safe</span>
         <button
           id="cockpit-weather-toggle"
           class="cockpit-context-weather kit-btn"
@@ -143,7 +143,7 @@
           aria-pressed="false"
           title="Enable cockpit weather effects"
         >
-          <span>WX</span>
+          <span>Weather</span>
           <strong id="cockpit-weather-state">Off</strong>
         </button>
         <time id="cockpit-context-updated">--:--:--Z</time>
@@ -170,7 +170,7 @@
       <header class="cockpit-signal-header">
         <div class="cockpit-brief-heading">
           <span id="cockpit-brief-kicker" class="cockpit-signal-kicker"><i aria-hidden="true"></i> Live signals</span>
-          <strong id="cockpit-brief-subtitle">Observed or mapped signals</strong>
+          <strong id="cockpit-brief-subtitle">Seen live or on the map</strong>
         </div>
         <nav class="cockpit-brief-actions" aria-label="Cockpit briefing controls">
           <button id="cockpit-brief-previous" class="kit-iconbtn" type="button" aria-label="Previous briefing page" title="Previous briefing page">
@@ -184,10 +184,10 @@
             id="cockpit-brief-auto"
             class="kit-btn"
             type="button"
-            aria-label="Cycle off"
+            aria-label="Auto off"
             aria-pressed="false"
-            title="Cycle briefing pages automatically every 9 seconds (Signals → News → Local). Pauses while you hover or focus the panel. Live signal data refreshes continuously either way."
-          >Cycle off</button>
+            title="Moves to the next page by itself every 9 seconds (Signals → News → Local). Pauses while you hover or focus the panel. Live signals keep updating either way."
+          >Auto off</button>
           <button id="cockpit-signal-toggle" class="kit-iconbtn" type="button" aria-label="Collapse cockpit briefing panel" aria-expanded="true" title="Collapse briefing panel">
             <span class="cockpit-disclosure-arrow" aria-hidden="true">›</span>
           </button>
@@ -216,7 +216,7 @@
         </section>
       </div>
       <footer class="cockpit-signal-footer">
-        <span id="cockpit-brief-source">Source-backed events</span>
+        <span id="cockpit-brief-source">Events with a source</span>
         <nav class="cockpit-brief-tabs" aria-label="Cockpit briefing pages">
           <button type="button" data-cockpit-brief-index="0" aria-label="Show Live Signals" aria-current="true">Signals</button>
           <button type="button" data-cockpit-brief-index="1" aria-label="Show Regional News">News</button>

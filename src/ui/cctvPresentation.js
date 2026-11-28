@@ -219,7 +219,7 @@ export function _updateCctvSyncChip(loading, enabled) {
     clearTimeout(this._cctvChipHideTimer);
     this._cctvChipHideTimer = null;
     this._cctvChipWasBusy = true;
-    this._cctvSyncLabel.textContent = 'loading frames';
+    this._cctvSyncLabel.textContent = 'Loading frames';
     this._cctvSyncProgress.textContent = `${loaded}/${total}`;
     this._cctvSyncChip.classList.add('visible');
     return;
@@ -228,7 +228,7 @@ export function _updateCctvSyncChip(loading, enabled) {
   if (this._cctvChipWasBusy && enabled && total > 0) {
     // Load just completed — flash the final count, then auto-hide.
     this._cctvChipWasBusy = false;
-    this._cctvSyncLabel.textContent = 'camera grid ready';
+    this._cctvSyncLabel.textContent = 'Camera grid ready';
     this._cctvSyncProgress.textContent = `${total}/${total}`;
     this._cctvSyncChip.classList.add('visible');
     clearTimeout(this._cctvChipHideTimer);

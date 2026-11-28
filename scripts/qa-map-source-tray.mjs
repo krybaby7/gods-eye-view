@@ -903,12 +903,12 @@ try {
     'ACQUIRING DOM notice persists, ignores stale terminals, and clears on ownership completion',
     acquiringLifecycle.pending.hidden === false
       && acquiringLifecycle.pending.state === 'acquiring'
-      && acquiringLifecycle.pending.label === 'ACQUIRING'
-      && acquiringLifecycle.pending.detail === 'SHARED FLIGHT'
+      && acquiringLifecycle.pending.label === 'Finding the shared item'
+      && acquiringLifecycle.pending.detail === 'Shared flight'
       && acquiringLifecycle.followed.hidden === true
       && acquiringLifecycle.staleTerminal.hidden === false
       && acquiringLifecycle.staleTerminal.state === 'acquiring'
-      && acquiringLifecycle.staleTerminal.detail === 'SHARED MILITARY FLIGHT'
+      && acquiringLifecycle.staleTerminal.detail === 'Shared military flight'
       && acquiringLifecycle.cancelled.hidden === true,
     JSON.stringify(acquiringLifecycle),
   );
@@ -1002,12 +1002,12 @@ try {
     'manager failure then queued share failure each receives its full visible dwell',
     acquiringFailureArbitration.failureStart.hidden === false
       && acquiringFailureArbitration.failureStart.state === 'error'
-      && acquiringFailureArbitration.failureStart.label === 'LOAD FAILED'
+      && acquiringFailureArbitration.failureStart.label === 'Could not load'
       && acquiringFailureArbitration.queuedNoticeReady === true
       && acquiringFailureArbitration.shareFailureQueued.state === 'error'
-      && acquiringFailureArbitration.shareFailureQueued.label === 'LOAD FAILED'
+      && acquiringFailureArbitration.shareFailureQueued.label === 'Could not load'
       && acquiringFailureArbitration.failureEnd.state === 'error'
-      && acquiringFailureArbitration.failureEnd.label === 'LOAD FAILED'
+      && acquiringFailureArbitration.failureEnd.label === 'Could not load'
       && acquiringFailureArbitration.shareFailureStart.state === 'error'
       && acquiringFailureArbitration.shareFailureStart.label === 'Shared flight could not be restored — feed unavailable'
       && acquiringFailureArbitration.shareFailureEnd.label === 'Shared flight could not be restored — feed unavailable'

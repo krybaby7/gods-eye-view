@@ -145,7 +145,7 @@ function flyToLocation(result) {
 }
 
 function frameOverhead(result) {
-  const noun = LAYER_NOUNS[result?.layerId] || 'contacts';
+  const noun = LAYER_NOUNS[result?.layerId] || 'items';
   const radius = kilometers(result?.radiusKm);
   if (result?.cancelled) return null;
   if (!result?.ok) {
@@ -158,7 +158,10 @@ function frameOverhead(result) {
     else if (result?.count === 0 && radius)
       say = `No ${noun} within ${radius}.`;
     else if (/unknown target/i.test(error)) say = "I can't frame that layer.";
-    else say = `Couldn't frame the ${noun} right now.`;
+    else
+      say = LAYER_NOUNS[result?.layerId]
+        ? `Couldn't frame the ${noun} right now.`
+        : "Couldn't frame that right now.";
     return {
       say,
       display: {
@@ -186,7 +189,7 @@ function frameOverhead(result) {
         `Within ${radius} of the view`,
         result.detectionEnabled ? 'Labels on' : null,
       ].filter(Boolean),
-      notes: count >= 80 ? ['Framing uses the nearest 80 loaded contacts'] : [],
+      notes: count >= 80 ? ['Framing uses the nearest 80 loaded items'] : [],
     },
     referents,
   };

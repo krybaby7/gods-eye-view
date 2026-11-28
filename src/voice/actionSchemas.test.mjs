@@ -36,7 +36,8 @@ test('the complete Realtime tool payload pins the manifest-generated layer relea
     // Search Layers adds its manifest entry, panel and ask_globe action.
     // World Board adds its layer enum values and alias.
     // Costume off removes the Cyber HUD layout value from set_hud.
-    'cee6cf5c426366498803935762a72836850a180beff0c73a031908ef9031e28f',
+    // set_context_mode says the screen calls Contacts "Nearby".
+    'd621bdf5b38f8d6f72d28fc353e11e579965c66b8941d3d4afc93d91e3a9859b',
   );
 });
 

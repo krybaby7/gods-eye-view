@@ -263,7 +263,14 @@ test('frame_overhead keeps the essential scope audible and lists referents', () 
     action: 'frame_overhead',
     error: 'Camera navigation is unavailable in the current view',
   });
-  assert.equal(refused.say, "Couldn't frame the contacts right now.");
+  assert.equal(refused.say, "Couldn't frame that right now.");
+  const refusedShips = envelope('frame_overhead', {
+    ok: false,
+    action: 'frame_overhead',
+    layerId: 'ais-live-vessels',
+    error: 'Camera navigation is unavailable in the current view',
+  });
+  assert.equal(refusedShips.say, "Couldn't frame the ships right now.");
   const noPolicy = envelope('frame_overhead', {
     ok: false,
     action: 'frame_overhead',

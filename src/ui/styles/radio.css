@@ -131,14 +131,15 @@
   color: var(--text-2);
   font: var(--type-code);
 }
+/* The line stands on the station and its number reads to the right, clear
+   of the needle that marks the current station. */
 .radio-tuner-tick {
   position: absolute;
   top: 6px;
   bottom: 0;
   min-width: 1px;
-  padding-left: 3px;
+  padding-left: var(--space-2);
   white-space: nowrap;
-  transform: translateX(-50%);
   transition: left 80ms linear;
   border-left: 1px solid var(--line-strong);
 }
