@@ -73,8 +73,10 @@ export function layerStateWords(layer = {}) {
   }
 
   // A switched-on row can still be switched off, so it never reads "Not
-  // available"; it says it is on and that its data is not arriving.
-  if (unavailable)
+  // available"; it says it is on and that its data is not arriving. A retry
+  // in flight is loading, whatever the last attempt left behind.
+  const loading = stats.loading === true;
+  if (unavailable && !loading)
     return {
       words: 'On · not loading',
       na: false,
@@ -93,7 +95,8 @@ export function layerStateWords(layer = {}) {
     return { words: sentence(stats.statusMessage), na: false, reason: '' };
 
   const feed = layerFeedState(stats);
-  if (feed === 'loading') return { words: 'Loading', na: false, reason: '' };
+  if (feed === 'loading' || (feed === 'unavailable' && loading))
+    return { words: 'Loading', na: false, reason: '' };
   if (feed === 'fallback')
     return { words: 'Backup feed', na: false, reason: '' };
   if (feed === 'stale') {

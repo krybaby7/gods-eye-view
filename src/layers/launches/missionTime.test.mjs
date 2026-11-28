@@ -19,3 +19,17 @@ test('a missing or unreadable launch time gives no text', () => {
   assert.equal(formatMissionLaunchTime(''), null);
   assert.equal(formatMissionLaunchTime('not a date'), null);
 });
+
+test('a date-only launch prints the date alone, with short month names', () => {
+  assert.equal(formatMissionLaunchTime('2026-09-05'), '5 Sep 2026');
+  assert.equal(
+    formatMissionLaunchTime('2026-09-05T06:00:00Z'),
+    '5 Sep 2026, 06:00 UTC',
+  );
+});
+
+test('an invalid or missing launch time still gives no text', () => {
+  assert.equal(formatMissionLaunchTime(undefined), null);
+  assert.equal(formatMissionLaunchTime('2026-13-45'), null);
+  assert.equal(formatMissionLaunchTime(new Date(Number.NaN)), null);
+});

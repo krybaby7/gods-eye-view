@@ -111,3 +111,28 @@ test('the on count only counts listed layers', () => {
     1,
   );
 });
+
+test('a switched-on row that is retrying says it is loading, not that it failed', () => {
+  assert.equal(
+    layerStateWords({
+      enabled: true,
+      stats: { sourceUnavailable: true, loading: true, error: 'overpass timed out' },
+    }).words,
+    'Loading',
+  );
+  assert.equal(
+    layerStateWords({ enabled: true, stats: { status: 'error', loading: true } }).words,
+    'Loading',
+  );
+  assert.equal(
+    layerStateWords({
+      enabled: true,
+      stats: { sourceUnavailable: true, loading: false, error: 'overpass timed out' },
+    }).words,
+    'On · not loading',
+  );
+  assert.equal(
+    layerStateWords({ enabled: true, stats: { status: 'error', loading: false } }).words,
+    'On · not loading',
+  );
+});

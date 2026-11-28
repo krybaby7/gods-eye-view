@@ -39,7 +39,19 @@ test('every greyed Radio button names why', () => {
     'Stations are still loading.',
   );
   assert.equal(
-    radioDisabledReasons({ ...on, hasStations: false }).station,
+    radioDisabledReasons({ ...on, hasStations: false, tagFiltered: true })
+      .station,
     'No stations match this tag.',
+  );
+});
+
+test('an empty station list names the tag only when a tag is chosen', () => {
+  assert.equal(
+    radioDisabledReasons({ ...on, hasStations: false, tagFiltered: true }).station,
+    'No stations match this tag.',
+  );
+  assert.equal(
+    radioDisabledReasons({ ...on, hasStations: false, tagFiltered: false }).station,
+    'No stations to play.',
   );
 });

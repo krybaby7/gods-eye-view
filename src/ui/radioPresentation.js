@@ -11,6 +11,7 @@ export function radioDisabledReasons({
   uncertain,
   loading,
   hasStations,
+  tagFiltered = false,
   audioState,
 }) {
   const lifecycle =
@@ -30,7 +31,9 @@ export function radioDisabledReasons({
         ? null
         : loading
           ? 'Stations are still loading.'
-          : 'No stations match this tag.'),
+          : tagFiltered
+            ? 'No stations match this tag.'
+            : 'No stations to play.'),
     stop:
       lifecycle || (audioState === 'stopped' ? 'Nothing is playing.' : null),
   };
@@ -63,6 +66,7 @@ export function renderRadioState(state) {
     uncertain,
     loading: state.loading,
     hasStations,
+    tagFiltered: Boolean(state.filter) && state.filter !== 'all',
     audioState: state.audioState,
   });
   const transitionLabel =

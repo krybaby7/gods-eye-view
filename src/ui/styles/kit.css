@@ -75,6 +75,12 @@
   animation-timeline: scroll(nearest block);
 }
 
+/* A collapsed panel's box stops scrolling (the Context box turns overflow:
+   visible), so the cue would bind to the rail and fade over the folded tab. */
+.panel-collapsible.collapsed .kit-scroll-cue::after {
+  content: none;
+}
+
 @keyframes kit-scroll-cue {
   0%,
   92% {

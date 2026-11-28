@@ -82,7 +82,9 @@ export function localSdrCardView(state) {
         fmNeeds ||
         busy ||
         (state.status !== 'streaming'
-          ? 'Wait until FM is playing.'
+          ? ['connecting', 'tuning'].includes(state.status)
+            ? 'Wait until FM is playing.'
+            : 'FM is not playing.'
           : state.seeking
             ? 'Already seeking a station.'
             : null),

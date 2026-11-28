@@ -189,3 +189,23 @@ test('each greyed receiver button carries its reason', () => {
     assert.equal(Boolean(view.reasons.connect), view.connectDisabled);
   }
 });
+
+test('Seek asks to wait only while the receiver is getting FM ready', () => {
+  const fm = {
+    ...idle,
+    connected: true,
+    mode: 'fm',
+  };
+  for (const status of ['idle', 'error'])
+    assert.equal(
+      localSdrCardView({ ...fm, status }).reasons.seek,
+      'FM is not playing.',
+      `a ${status} receiver will not start playing by waiting`,
+    );
+  for (const status of ['connecting', 'tuning'])
+    assert.match(localSdrCardView({ ...fm, status }).reasons.seek, /^Wait /);
+  assert.equal(
+    localSdrCardView({ ...fm, status: 'streaming' }).reasons.seek,
+    null,
+  );
+});

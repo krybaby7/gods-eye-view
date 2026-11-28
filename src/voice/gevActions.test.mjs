@@ -3687,6 +3687,8 @@ test('Contacts follow-ups filter the cohort that was actually displayed', async 
       first.items.map((item) => item.id),
       ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'],
     );
+    // The note shows on the card, so it names the panel a person sees.
+    assert.match(first.coverage.note, /^Nearby panel snapshot\b/);
     const followUp = await runner('analyst_query', {
       followUp: true,
       filters: [{ field: 'id', op: 'eq', value: 'F3' }],
