@@ -1,3 +1,5 @@
+import { setDisabledReason } from './disabledReason.js';
+
 /** Scene panel elements and text-only project presentation. */
 export function sceneElements(root = document) {
   const ids = {
@@ -34,6 +36,8 @@ export function renderSceneOptions(element, { scenes, selectedSceneId }) {
     element.appendChild(option);
   }
   if (selectedSceneId) element.value = selectedSceneId;
+  // A long name can end in an ellipsis; the tooltip keeps it whole.
+  element.title = element.selectedOptions?.[0]?.textContent || '';
 }
 
 export function renderSceneShots(
@@ -96,11 +100,11 @@ export function renderSceneShots(
     actions.className = 'scene-shot-actions';
     const loadButton = document.createElement('button');
     loadButton.className = 'scene-shot-btn';
-    loadButton.textContent = 'LOAD';
+    loadButton.textContent = 'Load';
     listen(loadButton, 'click', () => load(scene.id, shot.id));
     const deleteButton = document.createElement('button');
     deleteButton.className = 'scene-shot-btn scene-shot-danger';
-    deleteButton.textContent = 'DEL';
+    deleteButton.textContent = 'Delete';
     listen(deleteButton, 'click', () => remove(scene.id, shot.id));
     actions.appendChild(loadButton);
     actions.appendChild(deleteButton);
@@ -135,10 +139,16 @@ export function presentSceneButtons(elements, running, hasRun) {
     'export',
     'import',
   ]) {
-    if (elements[name]) elements[name].disabled = running;
+    if (name === 'select') {
+      if (elements.select) elements.select.disabled = running;
+    } else
+      setDisabledReason(elements[name], running && 'Stop the scene first.');
   }
-  if (elements.stop) elements.stop.disabled = !running;
-  if (elements.download) elements.download.disabled = !hasRun;
+  setDisabledReason(elements.stop, !running && 'No scene is playing.');
+  setDisabledReason(
+    elements.download,
+    !hasRun && 'Play a scene first to make a run log.',
+  );
   elements.panel?.classList.toggle('running', running);
 }
 

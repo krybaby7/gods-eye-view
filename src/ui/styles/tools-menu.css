@@ -402,6 +402,15 @@ body.gev-frame #frame-tools #scene-panel .scene-controls {
   gap: var(--space-2);
 }
 
+/* The picker takes its own row so a scene's name fits; a longer one ends in
+   an ellipsis and its tooltip carries it whole. */
+body.gev-frame #frame-tools #scene-panel #scene-select {
+  flex: 1 1 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 body.gev-frame #frame-tools #scene-panel :is(select, .scene-btn) {
   min-height: var(--space-6);
   border: 1px solid var(--line-strong);
