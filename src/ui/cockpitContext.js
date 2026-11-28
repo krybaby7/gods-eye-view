@@ -53,7 +53,7 @@ export function updateContext(info, heading) {
     this.context.dataset.state = 'lost';
     if (this.contextUncertainty) {
       this.contextUncertainty.textContent =
-        'Lost track · Last known readout · Not an all-clear';
+        'Lost track · Last known readout · This does not mean the area is safe';
     }
     // The cue changes the footer's height; re-run layout once on the way in
     // rather than every frame the contact stays lost.
@@ -105,7 +105,7 @@ export function updateContext(info, heading) {
     );
   }
 
-  // The arrow and BRG are nose-relative to the tracked aircraft. When the
+  // The arrow and bearing are nose-relative to the tracked aircraft. When the
   // subject is a vessel, an installation, or another aircraft, the rest of
   // this row is measured from that subject — so the aircraft-frame half is
   // dashed rather than presented alongside subject-frame distances as if the
@@ -133,15 +133,15 @@ export function updateContext(info, heading) {
     this.contextDirection.classList.toggle('unknown', relative === null);
   }
   if (this.contextBearing) {
-    if (relative === null) this.contextBearing.textContent = 'BRG —';
+    if (relative === null) this.contextBearing.textContent = 'Bearing —';
     else if (Math.abs(relative) < 8) this.contextBearing.textContent = 'Ahead';
     else
       this.contextBearing.textContent = `${relative < 0 ? 'L' : 'R'} ${String(Math.round(Math.abs(relative))).padStart(3, '0')}°`;
   }
   if (this.contextUncertainty) {
     this.contextUncertainty.textContent = unknownCount
-      ? `${unknownCount} input${unknownCount === 1 ? '' : 's'} unknown · Not an all-clear`
-      : 'Available inputs current · Not an all-clear';
+      ? `${unknownCount} input${unknownCount === 1 ? '' : 's'} unknown · This does not mean the area is safe`
+      : 'Available inputs current · This does not mean the area is safe';
   }
   if (this.contextUpdated) {
     this.contextUpdated.textContent = Number.isFinite(snapshot.evaluatedAt)

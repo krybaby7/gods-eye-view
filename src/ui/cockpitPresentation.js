@@ -32,10 +32,10 @@ export const COCKPIT_GROUND_WAIT_TIMEOUT_MS = 5000;
 export const COCKPIT_BRIEF_ROTATE_MS = 9000;
 
 export const COCKPIT_BRIEF_CYCLE_OFF_HELP =
-  'Cycle briefing pages automatically every 9 seconds (Signals → News → Local). Pauses while you hover or focus the panel. Live signal data refreshes continuously either way.';
+  'Moves to the next page by itself every 9 seconds (Signals → News → Local). Pauses while you hover or focus the panel. Live signals keep updating either way.';
 
 export const COCKPIT_BRIEF_CYCLE_ON_HELP =
-  'Stop automatic page cycling. Previous, Next, and the Signals, News and Local tabs stay available.';
+  'Stop moving through the pages by itself. Previous, Next, and the Signals, News and Local tabs stay available.';
 
 export const COCKPIT_REGIONAL_REFRESH_MS = 5 * 60_000;
 
@@ -45,8 +45,8 @@ export const COCKPIT_BRIEF_PAGES = [
   {
     id: 'signals',
     kicker: 'Live signals',
-    subtitle: 'Observed or mapped signals',
-    source: 'Source-backed events',
+    subtitle: 'Seen live or on the map',
+    source: 'Events with a source',
   },
   {
     id: 'news',

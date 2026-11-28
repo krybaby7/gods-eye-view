@@ -101,8 +101,18 @@ export function formatCockpitContextScope(
       : '—';
   const coverage =
     typeof installationCoverage === 'string' ? installationCoverage.trim() : '';
-  const base = `${normalizedLabel} · ${radiusKm} KM AIR/SEA WINDOW`;
-  return coverage ? `${base} · INSTALLATIONS ${coverage}` : base;
+  const base = `${normalizedLabel} · planes and ships within ${radiusKm} km`;
+  if (!coverage) return base;
+  // The coverage label is the installations layer's data value; only its
+  // wording here is for the reader.
+  const within = /^WITHIN (\d+) KM$/i.exec(coverage);
+  const sites =
+    coverage.toUpperCase() === 'CURRENT VIEWPORT ONLY'
+      ? 'sites in the current view'
+      : within
+        ? `sites within ${within[1]} km`
+        : `sites: ${coverage.toLowerCase()}`;
+  return `${base} · ${sites}`;
 }
 
 /** Return seven 30-degree compass divisions centered on a heading. */
