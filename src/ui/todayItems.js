@@ -1,4 +1,7 @@
-import { isPinnedStory } from '../layers/news/records.js';
+import {
+  isPinnedStory,
+  NEWS_VERIFICATION_LABELS,
+} from '../layers/news/records.js';
 import { activeAlerts, ALERT_FEEDS } from './frameGauges.js';
 import { citedItems } from './situationPanelModel.js';
 
@@ -149,6 +152,114 @@ function citationFor(item, sourceNames) {
   }
 }
 
+const sourceList = new Intl.ListFormat('en');
+
+const claimText = (claim) => {
+  const status =
+    claim.status === 'participant-claim'
+      ? ''
+      : NEWS_VERIFICATION_LABELS[claim.status];
+  const attribution = [status, plain(claim.actor)].filter(Boolean).join(' · ');
+  return attribution ? `${attribution}: ${claim.text}` : claim.text;
+};
+
+function claimBasis(status) {
+  if (status === 'participant-claim') return 'participant-claim';
+  return status === 'disputed' ? 'uncertain' : 'reported';
+}
+
+function readingDetails(story, articles, citations) {
+  const allSources = (ids) => {
+    const unique = [...new Set(ids ?? [])];
+    const sources = unique.map((id) => articles.get(id));
+    return sources.length && sources.every(Boolean)
+      ? sources.map(({ href, outlet, title }) => ({ href, outlet, title }))
+      : null;
+  };
+  const linkedQuestion = (entry) => {
+    const sources = allSources(entry?.sourceItemIds);
+    return sources ? { ...entry, sources } : null;
+  };
+  const title = plain(story.title);
+  const summary = plain(story.summary);
+  const update = plain(story.whatsNew);
+  // The article map contains only linkable items attached to this story.
+  const claims = (story.claims ?? []).flatMap((claim) => {
+    const sources = allSources(claim.itemIds);
+    return plain(claim.text) && sources ? [{ ...claim, sources }] : [];
+  });
+  const [lead, secondary] = claims;
+  const caveats = (story.contradictions ?? []).map(plain).filter(Boolean);
+  const uncertainty = [...new Set([plain(story.uncertainty), ...caveats])]
+    .filter(Boolean)
+    .join(' ');
+  const context = linkedQuestion(story.contextQuestion);
+  const followUps = (story.followUpQuestions ?? [])
+    .map(linkedQuestion)
+    .filter(Boolean);
+  const eventDate = asMoment(story.eventAt)?.slice(0, 10);
+  const firstSeenDate = asMoment(story.firstSeenAt)?.slice(0, 10);
+  const timeline = [
+    eventDate && `The story records an event date of ${eventDate}.`,
+    firstSeenDate &&
+      `The digest first recorded this story on ${firstSeenDate}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (!followUps.length) {
+    if (secondary) {
+      followUps.push({
+        question: 'What else did the sources report?',
+        answer: claimText(secondary),
+        basis: claimBasis(secondary.status),
+        sources: secondary.sources,
+      });
+    }
+    if (timeline) {
+      followUps.push({
+        question: 'When did this happen or enter the record?',
+        answer: timeline,
+        basis: 'reported',
+        sources: [],
+      });
+    }
+    if (!followUps.length) {
+      const first = articles.values().next().value;
+      const outlets = sourceList.format(citations.map(({ outlet }) => outlet));
+      followUps.push({
+        question: 'Where can I read the original reporting?',
+        answer: first.title
+          ? `${first.outlet} published “${first.title}” in the saved coverage.`
+          : `The saved coverage includes ${outlets}.`,
+        basis: 'reported',
+        sources: first.title
+          ? allSources([articles.keys().next().value])
+          : citations,
+      });
+    }
+  }
+  return {
+    savedClaims: claims.map(({ text, actor, status, sources }) => ({
+      text: plain(text),
+      actor: plain(actor),
+      status,
+      sources,
+    })),
+    summary,
+    whatsNew: update,
+    whyNow: plain(story.whyNow) || update,
+    contextQuestion: context ?? {
+      question: 'What does the saved reporting say?',
+      answer: lead ? claimText(lead) : summary || update || title,
+      basis: claimBasis(lead?.status),
+      sources: lead?.sources ?? citations,
+    },
+    followUpQuestions: followUps,
+    uncertainty,
+  };
+}
+
 function storyItems(world, news) {
   if (!news?.enabled || !news.theater?.id || !news.theater.name) return [];
   const sourceNames = new Map(
@@ -172,16 +283,28 @@ function storyItems(world, news) {
     // One link per outlet, the first it was cited with; the outlets named
     // are the ones counted.
     const byOutlet = new Map();
+    const articles = new Map();
     for (const item of citedItems(story, news.items, news.citations)) {
       const citation = citationFor(item, sourceNames);
-      if (citation && !byOutlet.has(citation.outlet))
+      if (!citation) continue;
+      articles.set(item.id, {
+        ...citation,
+        title: plain(item.title),
+        snippet: plain(item.snippet),
+        date: asMoment(item.publishedAt),
+      });
+      if (!byOutlet.has(citation.outlet))
         byOutlet.set(citation.outlet, citation);
     }
     if (!byOutlet.size) continue;
     const sources = [...byOutlet.keys()].sort((a, b) =>
       a.localeCompare(b, 'en'),
     );
+    const citations = sources.map((outlet) => byOutlet.get(outlet));
+    const reading = readingDetails(story, articles, citations);
     const place = plain(story.place);
+    const whyReadFirst = plain(story.whyReadFirst);
+    const priority = whyReadFirst ? story.readingPriority : null;
     const iso3 = countryCodes.get(place.toLocaleLowerCase('en'));
     rows.push({
       id: `story:${news.theater.id}:${story.id}`,
@@ -191,10 +314,20 @@ function storyItems(world, news) {
       // Which moment the time is, so the row says what it dates.
       dateLabel: updated ? 'updated' : 'event',
       sources,
-      citations: sources.map((outlet) => byOutlet.get(outlet)),
-      reason: `Reported by ${sources.length} ${sources.length === 1 ? 'outlet' : 'outlets'}`,
-      summary: plain(story.summary),
-      whatsNew: plain(story.whatsNew),
+      citations,
+      savedArticles: [...articles.values()].map(({ title, ...article }) => ({
+        ...article,
+        headline: title,
+      })),
+      reason:
+        whyReadFirst ||
+        reading.whyNow ||
+        reading.summary ||
+        (reading.contextQuestion.answer === title
+          ? ''
+          : reading.contextQuestion.answer),
+      ...reading,
+      priority: priority === 'high' ? -1 : priority === 'low' ? 1 : 0,
       target: {
         kind: 'story',
         id: story.id,
@@ -212,7 +345,7 @@ function compare(a, b) {
   if (a.order !== b.order) return a.order - b.order;
   if (a.order === 0)
     return (
-      b.sources.length - a.sources.length ||
+      a.priority - b.priority ||
       Date.parse(b.date) - Date.parse(a.date) ||
       a.id.localeCompare(b.id)
     );

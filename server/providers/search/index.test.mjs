@@ -65,6 +65,81 @@ async function until(request, predicate) {
   assert.fail('Expected search status did not arrive');
 }
 
+test('asks and updates against a saved story without changing the question', async (t) => {
+  let answers = 0;
+  const { request, inputs } = await setup(t, {
+    loadContext: () =>
+      assert.fail('An answer from saved reporting needs no external context'),
+    geocode: () =>
+      assert.fail('An answer from saved reporting makes no geographic lookups'),
+    mapFindings: ({ prompt }) => {
+      answers++;
+      assert.match(prompt, /What remains unresolved\?/);
+      assert.match(prompt, /The deadline is still disputed/);
+      assert.match(prompt, /First meeting coverage/);
+      assert.match(prompt, /missing, disputed or inconclusive/);
+      assert.doesNotMatch(prompt, /https:\/\/example\.com/);
+      return {
+        json: {
+          label: 'Unresolved terms',
+          summary: [{ text: 'The deadline is disputed.', sourceIds: ['s1'] }],
+          groups: [],
+          findings: [],
+        },
+        usage: { inputTokens: 10 },
+      };
+    },
+  });
+  const href = 'https://example.com/report';
+  const storyContext = {
+    title: 'A reported agreement',
+    summary: 'Officials announced a preliminary agreement.',
+    whatsNew: 'A joint statement.',
+    savedArticles: [
+      {
+        outlet: 'Example',
+        href,
+        headline: 'First meeting coverage',
+        snippet: 'Delegates reported no confirmed deadline.',
+      },
+    ],
+    savedClaims: [
+      {
+        text: 'The deadline is still disputed.',
+        status: 'disputed',
+        sources: [{ href }],
+      },
+    ],
+  };
+  const question = 'What remains unresolved?';
+  assert.equal(
+    (
+      await request('', 'POST', { question, storyContext: { title: false } })
+    )[0],
+    400,
+  );
+  const [status, { id }] = await request('', 'POST', {
+    question,
+    storyContext,
+  });
+  assert.equal(status, 202);
+  const {
+    searches: [search],
+  } = await until(request, ({ searches }) => searches[0]?.status === 'ready');
+  assert.equal(search.question, question);
+  assert.equal(search.visible, false);
+  assert.deepEqual(search.findings, []);
+  assert.equal(search.run.usage.inputTokens, 10);
+  assert.equal(search.run.answer.summary[0].sourceIds[0], search.sources[0].id);
+  assert.equal(search.sources[0].url, href);
+  assert.equal(search.sources[0].publisher, 'Example');
+  assert.equal(search.sources[0].checkedBy, 'saved-reporting');
+  const [, update] = await request('/' + id + '/update', 'POST');
+  await until(request, ({ searches }) => searches[0]?.run?.id === update.runId);
+  assert.equal(answers, 2);
+  assert.deepEqual(inputs, []);
+});
+
 test('gates routes and runs research then map, with snapshots, usage and revision tokens', async (t) => {
   const { request, inputs } = await setup(t);
   assert.equal(

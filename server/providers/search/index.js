@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { admitSameSiteRequest } from '../../../src/localRequestGate.mjs';
+import { normalizeSearchStoryContext } from '../../../src/layers/searches/storyContext.js';
 import { clientKey, makeCostRateLimiter } from '../common/rate-limit.js';
 import { claudeSlot } from '../common/claude-slot.js';
 import { readRequestBody } from '../common/request.js';
@@ -20,7 +21,7 @@ import { createSearchStore, failSearch, SEARCH_ID } from './store.js';
 export const MAX_VISIBLE_SEARCHES = 8;
 const PREFIX = '/api/searches';
 const DEFAULT_AGENT = 'claude';
-const BODY_BYTES = 8192;
+const BODY_BYTES = 16 * 1024;
 const DEFAULT_TIMEOUT_MS = 600_000;
 const CODEX_STATUS = Object.freeze({
   installed: false,
@@ -197,27 +198,45 @@ export function createSearchService({
         run.kind === 'update'
           ? search.findings.filter(({ id }) => priorIds.has(id))
           : [];
-      research = await runResearch(adapter, {
-        question: search.question,
-        since: prior?.finishedAt,
-        previousFindings,
-        signal,
-      });
-      signal.throwIfAborted();
-      await store.transact((records) => {
-        const current = records.get(search.id);
+      const { storyContext } = search;
+      if (storyContext) {
+        research = {
+          sources: storyContext.savedArticles.map(
+            ({ href, headline, outlet, date, snippet }, index) => ({
+              id: 's' + (index + 1),
+              url: href,
+              title: headline,
+              outlet,
+              date: date || null,
+              snippet,
+              checkedBy: 'saved-reporting',
+            }),
+          ),
+        };
+      } else {
+        research = await runResearch(adapter, {
+          question: search.question,
+          since: prior?.finishedAt,
+          previousFindings,
+          signal,
+        });
         signal.throwIfAborted();
-        return { ...current, running: { ...run, stage: 'map' } };
-      });
+        await store.transact((records) => {
+          const current = records.get(search.id);
+          signal.throwIfAborted();
+          return { ...current, running: { ...run, stage: 'map' } };
+        });
+      }
       const {
         gazetteer = [],
         mapGazetteers = gazetteer,
         registry = [],
         nameSources = (sources) => sources,
-      } = await loadContext({ signal });
+      } = storyContext ? {} : await loadContext({ signal });
       signal.throwIfAborted();
       mapping = await runMapStep(adapter, {
         question: search.question,
+        storyContext,
         notes: research.notes,
         sources: nameSources(research.sources),
         gazetteer: mapGazetteers,
@@ -293,6 +312,7 @@ export function createSearchService({
 
   async function start({
     question,
+    storyContext,
     agent = DEFAULT_AGENT,
     id = 'sr_' + randomUUID(),
     action,
@@ -343,10 +363,11 @@ export function createSearchService({
           throw unavailable('The search server is closing.');
         let record;
         if (action === 'ask') {
-          const colorIndex = freeColour(records);
+          const colorIndex = storyContext ? null : freeColour(records);
           record = {
             id,
             question,
+            ...(storyContext ? { storyContext } : {}),
             agent,
             label: [...question.trim()].slice(0, 40).join(''),
             colorIndex,
@@ -375,7 +396,7 @@ export function createSearchService({
         return {
           ...current,
           status: 'running',
-          running: { ...run, stage: 'research' },
+          running: { ...run, stage: current.storyContext ? 'map' : 'research' },
         };
       });
       task.run = run;
@@ -394,7 +415,7 @@ export function createSearchService({
   }
 
   function ask(input) {
-    requireFields(input, ['question', 'agent']);
+    requireFields(input, ['question', 'agent', 'storyContext']);
     if (
       typeof input.question !== 'string' ||
       !input.question.trim() ||
@@ -402,7 +423,10 @@ export function createSearchService({
     ) {
       throw badRequest('Enter a question of up to 500 characters.');
     }
-    return start({ ...input, action: 'ask' });
+    const storyContext = normalizeSearchStoryContext(input.storyContext);
+    if ('storyContext' in input && !storyContext)
+      throw badRequest('The saved story context is invalid.');
+    return start({ ...input, storyContext, action: 'ask' });
   }
 
   async function repeat(id, action) {
@@ -429,6 +453,8 @@ export function createSearchService({
     validatePatch(patch);
     return store.transact((records) => {
       const record = requireSearch(records.get(id));
+      if (record.storyContext && patch.visible)
+        throw conflict('Saved story answers appear in Search Layers.');
       const next = { ...record, ...patch };
       if ('label' in patch) {
         next.label = patch.label.trim();

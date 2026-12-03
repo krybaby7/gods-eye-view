@@ -114,7 +114,7 @@ test('a located conflict event in a city is listed under its own title', () => {
     { outlet: 'Local Press', href: 'https://publisher.invalid/one' },
     { outlet: 'Public News', href: 'https://paper.invalid/three' },
   ]);
-  assert.equal(row.reason, 'Reported by 2 outlets');
+  assert.equal(row.reason, 'A second outlet confirmed the time.');
   assert.deepEqual(row.target, {
     kind: 'story',
     id: 'strike',
@@ -200,7 +200,7 @@ test('a story that cannot be named, dated or sourced is not listed', () => {
   );
 });
 
-test('stories rank by outlets named, then latest update, then id, before alerts and turns', () => {
+test('legacy stories rank by latest update then id, before alerts and turns', () => {
   const snapshot = news([
     story('one-new', { updatedAt: '2026-11-09T09:00:00.000Z' }),
     story('one-old', { updatedAt: '2026-11-08T09:00:00.000Z' }),
@@ -224,11 +224,11 @@ test('stories rank by outlets named, then latest update, then id, before alerts 
   assert.deepEqual(
     rows.map(({ id }) => id),
     [
-      'story:world:three',
       'story:world:one-new',
       'story:world:repeat',
       'story:world:b-tie',
       'story:world:one-old',
+      'story:world:three',
       'alert:newer',
       'alert:older',
       'turn:2:GBR',
@@ -236,26 +236,102 @@ test('stories rank by outlets named, then latest update, then id, before alerts 
   );
 });
 
-test('the reason states the number of outlets the item names', () => {
+test('a named consequence leads Today without excluding other stories', () => {
   const snapshot = news([
-    story('four', { itemIds: ['i1', 'i2', 'i3', 'i4', 'i5', 'missing'] }),
-    story('single', { itemIds: ['i1', 'i2'] }),
+    story('routine', {
+      itemIds: ['i1', 'i2', 'i3', 'i4', 'i5'],
+      readingPriority: 'low',
+      whyReadFirst: 'The schedule remains unchanged.',
+    }),
+    story('today'),
+    story('older-important', {
+      readingPriority: 'high',
+      whyReadFirst: 'The new permit rule could delay food deliveries.',
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    }),
+    story('unsupported-priority', {
+      readingPriority: 'high',
+      updatedAt: '2026-11-02T00:00:00.000Z',
+    }),
   ]);
-  for (const row of stories(buildTodayItems(null, snapshot))) {
-    const count = row.sources.length;
-    assert.equal(
-      row.reason,
-      `Reported by ${count} ${count === 1 ? 'outlet' : 'outlets'}`,
-    );
-    assert.equal(row.citations.length, count);
-    assert.deepEqual(
-      row.citations.map(({ outlet }) => outlet),
-      row.sources,
-    );
-  }
-  const [four, single] = stories(buildTodayItems(null, snapshot));
-  assert.equal(four.reason, 'Reported by 4 outlets');
-  assert.equal(single.reason, 'Reported by 1 outlet');
+  const rows = stories(buildTodayItems(null, snapshot));
+  assert.deepEqual(
+    rows.map(({ target }) => target.id),
+    ['older-important', 'today', 'unsupported-priority', 'routine'],
+  );
+  assert.equal(
+    rows[0].reason,
+    'The new permit rule could delay food deliveries.',
+  );
+  assert.equal(rows[1].reason, 'Summary of today.');
+  assert.equal(rows[3].citations.length, 4);
+});
+
+test('legacy questions preserve linked claims and dates, with caveats separate', () => {
+  const [row] = stories(
+    buildTodayItems(
+      null,
+      news([
+        story('crossing', {
+          title: 'Two sides disagree on whether a crossing reopened',
+          eventAt: '2026-11-03T00:00:00Z',
+          itemIds: ['i1', 'i3', 'expired'],
+          claims: [
+            {
+              text: 'Partially linked claim with an expired article',
+              status: 'reported',
+              itemIds: ['i1', 'expired'],
+            },
+            {
+              text: 'Partially linked claim with an article from another story',
+              status: 'reported',
+              itemIds: ['i1', 'i4'],
+            },
+            {
+              text: 'The port office said the crossing reopened',
+              status: 'participant-claim',
+              itemIds: ['i1'],
+            },
+            {
+              text: 'The road authority disputed the reopening',
+              status: 'disputed',
+              itemIds: ['i3'],
+            },
+          ],
+          contradictions: [
+            'The saved reports differ on whether traffic resumed.',
+          ],
+        }),
+      ]),
+    ),
+  );
+  assert.equal(row.contextQuestion.basis, 'participant-claim');
+  assert.equal(
+    row.contextQuestion.answer,
+    'The port office said the crossing reopened',
+  );
+  assert.equal(row.savedClaims.length, 2);
+  assert.ok(
+    row.savedClaims.every(({ text }) => !text.includes('Partially linked')),
+  );
+  assert.ok(
+    row.followUpQuestions.every(({ answer }) => answer !== row.uncertainty),
+  );
+  assert.equal(
+    row.contextQuestion.sources[0].href,
+    'https://publisher.invalid/one',
+  );
+  assert.equal(
+    row.uncertainty,
+    'The saved reports differ on whether traffic resumed.',
+  );
+  assert.equal(row.followUpQuestions[0].basis, 'uncertain');
+  assert.match(row.followUpQuestions[0].answer, /road authority disputed/);
+  assert.deepEqual(
+    row.followUpQuestions[0].sources.map(({ href }) => href),
+    ['https://paper.invalid/three'],
+  );
+  assert.match(row.followUpQuestions.at(-1).answer, /2026-11-03/);
 });
 
 test('cited-item snapshots kept after retention still source a story', () => {
@@ -445,6 +521,39 @@ test('a normalized snapshot keeps the story text and its place', () => {
         title: 'Fixture council met in the capital.',
         summary: 'The fixture council met for a second day.',
         whatsNew: 'A vote was scheduled.',
+        readingPriority: 'high',
+        whyReadFirst: 'The vote determines whether the council can proceed.',
+        whyNow: 'The council set a date for the vote.',
+        contextQuestion: {
+          question: 'Who can proceed with the proposal?',
+          answer: 'The council needs a vote to advance the proposal.',
+          basis: 'reported',
+          sourceItemIds: ['i1'],
+        },
+        followUpQuestions: [
+          {
+            question: 'Which day?',
+            answer: 'No day yet.',
+            basis: 'uncertain',
+            sourceItemIds: ['i1'],
+          },
+          {
+            question: 'Check unrelated story?',
+            answer: 'Unrelated.',
+            basis: 'reported',
+            sourceItemIds: ['i1', 'missing'],
+          },
+        ],
+        uncertainty: 'The proposal text remains under discussion.',
+        claims: [
+          {
+            text: 'The council set a date',
+            actor: 'Council',
+            status: 'reported',
+            itemIds: ['i1'],
+          },
+          { text: 'Unrelated claim', status: 'reported', itemIds: ['missing'] },
+        ],
         kind: 'event',
         category: 'armed-conflict',
         place: { name: 'India' },
@@ -457,6 +566,8 @@ test('a normalized snapshot keeps the story text and its place', () => {
       {
         id: 'i1',
         title: 'Original article heading',
+        snippet: 'The council announced that it set a voting date.',
+        publishedAt: '2026-11-09T08:00:00Z',
         sourceId: 'press-a',
         url: 'https://example.invalid/public-record',
       },
@@ -473,6 +584,38 @@ test('a normalized snapshot keeps the story text and its place', () => {
   assert.equal(row.title, 'Fixture council met in the capital.');
   assert.equal(row.summary, 'The fixture council met for a second day.');
   assert.equal(row.whatsNew, 'A vote was scheduled.');
+  assert.equal(
+    row.reason,
+    'The vote determines whether the council can proceed.',
+  );
+  assert.equal(row.whyNow, 'The council set a date for the vote.');
+  assert.equal(
+    row.contextQuestion.question,
+    'Who can proceed with the proposal?',
+  );
+  assert.deepEqual(row.contextQuestion.sourceItemIds, ['i1']);
+  assert.equal(
+    row.contextQuestion.sources[0].href,
+    'https://example.invalid/public-record',
+  );
+  assert.deepEqual(
+    row.followUpQuestions.map(({ question }) => question),
+    ['Which day?'],
+  );
+  assert.equal(row.uncertainty, 'The proposal text remains under discussion.');
+  assert.deepEqual(row.savedArticles, [
+    {
+      headline: 'Original article heading',
+      snippet: 'The council announced that it set a voting date.',
+      date: '2026-11-09T08:00:00.000Z',
+      outlet: 'Local Press',
+      href: 'https://example.invalid/public-record',
+    },
+  ]);
+  assert.deepEqual(
+    row.savedClaims.map(({ text, sources }) => [text, sources[0].outlet]),
+    [['The council set a date', 'Local Press']],
+  );
   assert.equal(row.place, 'India');
   assert.equal(row.date, '2026-11-09T08:30:00.000Z');
   assert.deepEqual(row.target, {

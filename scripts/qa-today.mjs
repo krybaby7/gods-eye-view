@@ -37,6 +37,26 @@ const located = {
   summary:
     'Invented fixture summary: the ferry terminal in Fixture Harbour stayed closed for the day.',
   whatsNew: 'Invented fixture update: a third outlet reported the closure.',
+  readingPriority: 'normal',
+  whyReadFirst: 'Ferry passengers may need to reroute.',
+  whyNow: 'The terminal operator extended the closure through tonight.',
+  uncertainty: 'The terminal operator has not confirmed a reopening time.',
+  contextQuestion: {
+    question: 'How could the closure affect passengers?',
+    answer:
+      'Passengers may need to take the bridge until ferry service resumes.',
+    basis: 'analysis',
+    sourceItemIds: ['event-fixture-gazette'],
+  },
+  followUpQuestions: [
+    {
+      question: 'Has the operator set a reopening time?',
+      answer:
+        'Sample Courier reported that the terminal operator gave no time.',
+      basis: 'reported',
+      sourceItemIds: ['event-sample-courier'],
+    },
+  ],
   category: 'armed-conflict',
   kind: 'event',
   place: { name: 'Fixture Harbour' },
@@ -59,7 +79,7 @@ const fillers = [
   'Fixture councils published the annual parks report.',
   'Fixture schools began the new term.',
   'A fixture consultation opened on housing policy.',
-  'Fixture libraries extended weekend hours.',
+  'Fixture clinics will stop taking walk-in patients this weekend.',
 ].map((title, index) => ({
   id: `fixture-filler-${index}`,
   title,
@@ -70,6 +90,10 @@ const fillers = [
   place: null,
   location: null,
   itemIds: [`filler-${index}`],
+  ...(index === 3 && {
+    readingPriority: 'high',
+    whyReadFirst: 'Patients who need weekend care must arrange an appointment.',
+  }),
 }));
 const news = {
   revision: 'today-fixture',
@@ -120,6 +144,7 @@ const report = {
     imageryTiles: 0,
     suppressedApis: [],
     suppressedHosts: [],
+    searchWrites: [],
   },
 };
 
@@ -182,6 +207,18 @@ try {
   await installFixtures(page, url.origin, world, report, {
     strict: true,
     todayNews: news,
+    keys: new Map([
+      ['/api/searches', { revision: 'today-searches-fixture', searches: [] }],
+    ]),
+  });
+  page.on('request', (request) => {
+    const target = new URL(request.url());
+    if (
+      target.origin === url.origin &&
+      /^\/api\/searches(?:\/|$)/.test(target.pathname) &&
+      !['GET', 'HEAD'].includes(request.method())
+    )
+      report.transport.searchWrites.push([request.method(), target.pathname]);
   });
   page.on('pageerror', (error) => report.errors.push(error.message));
   await page.goto(url.href, {
@@ -304,10 +341,26 @@ try {
       .sort((a, b) => a[0].localeCompare(b[0]));
   await page.waitForSelector(eventRow, wait);
   assert.equal(await rowCount(), 5);
-  assert.deepEqual((await rowIds()).slice(0, 2), [
+  assert.deepEqual((await rowIds()).slice(0, 3), [
+    'story:world:fixture-filler-3',
     'story:world:fixture-event',
     'story:world:fixture-development',
   ]);
+  assert.ok(!(await rowIds()).includes('story:world:fixture-filler-2'));
+  assert.match(
+    await page.$eval(
+      '#frame-today-reading-order',
+      (reason) => reason.textContent,
+    ),
+    /consequences/i,
+  );
+  assert.equal(
+    await page.$eval(
+      '[data-today-item="story:world:fixture-filler-3"] .frame-today-reason',
+      (reason) => reason.textContent,
+    ),
+    fillers[3].whyReadFirst,
+  );
   assert.deepEqual(
     await page.$eval(eventRow, (row) =>
       [...row.children].map((part) => part.textContent),
@@ -316,11 +369,11 @@ try {
       located.title,
       'Fixture Harbour · updated 9 Nov 2026, 10:00 UTC',
       'Example Ledger · Fixture Gazette · Sample Courier',
-      'Reported by 3 outlets',
+      located.whyReadFirst,
     ],
   );
   console.log(
-    '[PASS] a located conflict event and an unlocated development lead under their own titles',
+    '[PASS] the older single-source story leads the first five on its concrete consequence',
   );
 
   stage = 'populate a synthetic country alert';
@@ -373,6 +426,50 @@ try {
   assert.equal(event.freshHidden, false);
   assert.equal(event.fresh, `New: ${located.whatsNew}`);
   assert.deepEqual(event.links, sourceLinks('fixture-event', 3));
+  assert.equal(
+    await page.$eval(
+      '#frame-today-story-why-now:not([hidden]) p',
+      (node) => node.textContent,
+    ),
+    located.whyNow,
+  );
+  assert.equal(
+    await page.$eval(
+      '#frame-today-story-uncertainty:not([hidden]) p',
+      (node) => node.textContent,
+    ),
+    located.uncertainty,
+  );
+  const contextSelector =
+    '#frame-today-story-questions .frame-today-reading-context';
+  const displayedAnswer = (selector) =>
+    page.$eval(selector, (node) => ({
+      copy: [...node.querySelectorAll('p')].map((part) => part.textContent),
+      sources: [...node.querySelectorAll('a')].map((link) => link.href),
+    }));
+  assert.equal(
+    await page.$eval(`${contextSelector} h3`, (node) => node.textContent),
+    located.contextQuestion.question,
+  );
+  assert.deepEqual(await displayedAnswer(contextSelector), {
+    copy: ['Interpretation', located.contextQuestion.answer],
+    sources: [`${outlets[0][2]}/fixture-event`],
+  });
+  const followUpSelector =
+    '#frame-today-story-questions .frame-today-follow-ups details';
+  const [followUp] = located.followUpQuestions;
+  assert.equal(
+    await page.$eval(
+      `${followUpSelector}:not([open]) > summary`,
+      (node) => node.textContent,
+    ),
+    followUp.question,
+  );
+  await page.click(`${followUpSelector} > summary`);
+  assert.deepEqual(await displayedAnswer(`${followUpSelector}[open]`), {
+    copy: ['From the reporting', followUp.answer],
+    sources: [`${outlets[1][2]}/fixture-event`],
+  });
   assert.equal(await selectedStory(), 'fixture-event');
   // The news layer's own flight ends at its story standoff, about 90 km up.
   await page.waitForFunction(
@@ -382,7 +479,7 @@ try {
   );
   assert.deepEqual(usedEndpoints(), beforeOpening);
   console.log(
-    '[PASS] the opened story shows its summary, what is new and every source link, and the news layer selects and flies to it',
+    '[PASS] the selected story shows prepared answers with their own source links and flies to the pin',
   );
   await capture('story');
   await page.keyboard.press('Escape');
@@ -483,6 +580,40 @@ try {
   assert.deepEqual(report.errors, []);
   console.log(
     '[PASS] switching War Monitor off keeps the country alert and starts no refresh',
+  );
+
+  stage = 'draft a story question in Search Layers';
+  await page.click('#frame-war-switch');
+  await page.waitForSelector(eventRow, wait);
+  await page.click('#frame-menu-sources [data-menu-close="true"]');
+  await page.click(eventRow);
+  const readerQuestion = 'Which bus stops serve the other side of the bridge?';
+  const draftSelector =
+    '#searches-panel textarea[aria-label="Search question"]';
+  await page.waitForSelector('#frame-today-story-question', {
+    ...wait,
+    visible: true,
+  });
+  await page.type('#frame-today-story-question', readerQuestion);
+  await page.click('#frame-today-story-ask-form button[type="submit"]');
+  await page.waitForSelector(draftSelector, { ...wait, visible: true });
+  await page.waitForFunction(
+    (selector, text) => document.querySelector(selector)?.value === text,
+    wait,
+    draftSelector,
+    readerQuestion,
+  );
+  assert.ok(
+    await page.$eval(
+      '#searches-panel .searches-form',
+      (form, headline) => form.innerText.includes(headline),
+      located.title,
+    ),
+  );
+  assert.deepEqual(report.transport.searchWrites, []);
+  assert.deepEqual(report.errors, []);
+  console.log(
+    '[PASS] Search Layers opens with the question and story scope, without submitting',
   );
 } catch (error) {
   report.failureStage = stage;

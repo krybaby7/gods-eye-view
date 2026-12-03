@@ -536,6 +536,19 @@ test('mergeDigest moves a citation when the model reassigns it to another story'
     {
       id: 'st_1',
       itemIds: ['a', 'b'],
+      claims: [
+        { text: 'The road reopened', itemIds: ['a'] },
+        { text: 'The road reopened for freight', itemIds: ['a', 'b'] },
+        { text: 'A closure was announced', itemIds: ['b'] },
+      ],
+      readingPriority: 'high',
+      whyReadFirst: 'An order would close the crossing.',
+      contextQuestion: {
+        question: 'Will the crossing close?',
+        answer: 'Authorities announced a closure.',
+        basis: 'reported',
+        sourceItemIds: ['b'],
+      },
       status: 'open',
       updatedAt: '2026-10-26T00:00:00Z',
       firstSeenAt: '2026-10-26T00:00:00Z',
@@ -567,6 +580,13 @@ test('mergeDigest moves a citation when the model reassigns it to another story'
     runId: 'run_2',
     nowIso: '2026-10-26T12:00:00.000Z',
   });
-  assert.deepEqual(stories.find((s) => s.id === 'st_1').itemIds, ['a']);
+  const original = stories.find((s) => s.id === 'st_1');
+  assert.deepEqual(original.itemIds, ['a']);
+  assert.deepEqual(
+    original.claims.map(({ text }) => text),
+    ['The road reopened'],
+  );
+  assert.equal(original.contextQuestion, undefined);
+  assert.equal(original.readingPriority, undefined);
   assert.deepEqual(stories.find((s) => s.title === 'Split').itemIds, ['b']);
 });

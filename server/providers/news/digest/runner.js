@@ -53,12 +53,28 @@ export const CLAIM_TYPES = Object.freeze([
  * ruling) and appears only in the Stories list and the Brief.
  */
 export const STORY_KINDS = Object.freeze(['event', 'development']);
+const READING_PRIORITIES = ['high', 'normal', 'low'];
+const ANSWER_BASES = ['reported', 'analysis', 'uncertain'];
+const FOLLOW_UP_CAP = 2;
+const ANSWER_SOURCE_CAP = 3;
+const READER_ANSWER_MAX = 420;
 // The live runs wrote about 95 tokens a second, so a full 64k-token answer
 // takes about 11 minutes; a slower call is charged an estimate.
 const TIMEOUT_MS = 900_000;
 const MAX_RESPONSE_CHARS = 2_000_000;
 
 const nullable = (schema) => ({ anyOf: [schema, { type: 'null' }] });
+const readerAnswerSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['question', 'answer', 'basis', 'sourceItemIds'],
+  properties: {
+    question: { type: 'string' },
+    answer: { type: 'string' },
+    basis: { type: 'string', enum: ANSWER_BASES },
+    sourceItemIds: { type: 'array', items: { type: 'string' } },
+  },
+};
 
 /**
  * Strict output schema. Claude structured outputs accept `anyOf`, `enum` and
@@ -90,6 +106,12 @@ export function digestSchema(categoryIds, actorIds = []) {
             'itemIds',
             'claims',
             'whatsNew',
+            'readingPriority',
+            'whyReadFirst',
+            'whyNow',
+            'uncertainty',
+            'contextQuestion',
+            'followUpQuestions',
             'contradictions',
             'status',
             'kind',
@@ -120,6 +142,12 @@ export function digestSchema(categoryIds, actorIds = []) {
               },
             },
             whatsNew: { type: 'string' },
+            readingPriority: { type: 'string', enum: READING_PRIORITIES },
+            whyReadFirst: { type: 'string' },
+            whyNow: { type: 'string' },
+            uncertainty: { type: 'string' },
+            contextQuestion: nullable(readerAnswerSchema),
+            followUpQuestions: { type: 'array', items: readerAnswerSchema },
             contradictions: { type: 'array', items: { type: 'string' } },
             status: { type: 'string', enum: ['open', 'closed'] },
             kind: { type: 'string', enum: [...STORY_KINDS] },
@@ -158,6 +186,13 @@ Output rules:
 - itemIds: only the items that report this event.
 - title: a neutral English headline of at most 120 characters. summary: at most two short attributed sentences.
 - whatsNew: one short sentence on what this digest's new items add; "" for a new story.
+- whyNow: one short, attributed sentence on the observed new development or decision in the saved reporting. Use "" if the evidence does not identify one.
+- readingPriority: "high" when the evidence shows a consequential change, time-sensitive decision, or significant effect on people or systems; "normal" for a substantive development without that urgency; "low" for a narrow or incremental update. Base the priority on consequences and timing, never publisher prominence, repetition, or source count. whyReadFirst: one short sentence giving the editorial reason for the suggested priority in terms of the concrete consequence. Use "" if there is no grounded reason.
+- contextQuestion: ask about the assumption behind the headline that a reader may need explained, such as what an institution does, what a measure is for, or how it affects people. Use null when even a useful evidence-limited answer is impossible.
+- followUpQuestions: up to ${FOLLOW_UP_CAP} distinct questions that add context, such as who is affected or what is still unresolved. Use [] if none add value. Do not repeat the context question or answer.
+- Each answer should generally be one short sentence. Use two or three if needed for attribution or a caveat, at most ${READER_ANSWER_MAX} characters. Cite 1 to ${ANSWER_SOURCE_CAP} sourceItemIds from the story's itemIds that support the answer, using new item titles and snippets or cited claims supplied with an open story. A previously linked id alone offers no evidence. basis: "reported" for directly reported or attributed statements, "analysis" for an inference from the cited facts expressed conditionally, or "uncertain" when the cited reporting leaves the answer unresolved.
+- When explaining motive or timing, distinguish what participants give as their reasons, what named analysts or outlets infer, the reported facts that support any inference, and what the evidence leaves unanswered. Attribute participants' claims and name who says what when sources disagree. Do not fill gaps with outside facts or predictions.
+- uncertainty: one short sentence naming the most important unresolved point, or "" if none is supported by the evidence. Write the reader fields in English. Preserve story coverage on large runs by shortening the reader copy and omitting optional questions before dropping stories.
 - claims: at most ${DIGEST_CLAIM_CAP} per story, the most important first.
 - contradictions: one sentence per conflict between sources ("IRNA says X; CENTCOM says Y."), else [].
 - claims[].itemIds: the cited items that carry that claim.
@@ -244,10 +279,11 @@ export function buildDigestInput({ openStories, items, sourcesById, nowIso }) {
     place: story.place?.name ?? null,
     eventAt: story.eventAt,
     itemIds: story.itemIds,
-    claims: (story.claims || []).map(({ text, actor, type }) => ({
+    claims: (story.claims || []).map(({ text, actor, type, itemIds }) => ({
       text,
       actor,
       type,
+      itemIds,
     })),
     kind: story.kind === 'development' ? 'development' : 'event',
     actorIds: story.actorIds || [],
@@ -374,6 +410,59 @@ function validEventAt(value, nowMs) {
   return new Date(ms).toISOString();
 }
 
+function readerText(value, max) {
+  return typeof value === 'string' ? cleanText(value, max) : '';
+}
+
+function validateReaderAnswer(raw, storyItems) {
+  if (!raw || !ANSWER_BASES.includes(raw.basis)) return null;
+  const question = readerText(raw.question, 120);
+  const answer = readerText(raw.answer, Infinity);
+  const ids = Array.isArray(raw.sourceItemIds) ? raw.sourceItemIds : [];
+  const sourceItemIds = [...new Set(ids)];
+  if (
+    !question ||
+    !answer ||
+    answer.length > READER_ANSWER_MAX ||
+    !sourceItemIds.length ||
+    sourceItemIds.length > ANSWER_SOURCE_CAP ||
+    sourceItemIds.some((id) => !storyItems.has(id))
+  )
+    return null;
+  return { question, answer, basis: raw.basis, sourceItemIds };
+}
+
+function validateReaderFields(raw, storyItems) {
+  const contextQuestion = validateReaderAnswer(raw.contextQuestion, storyItems);
+  const uniqueQuestions = new Set([contextQuestion?.question.toLowerCase()]);
+  const followUpQuestions = [];
+  for (const candidate of Array.isArray(raw.followUpQuestions)
+    ? raw.followUpQuestions
+    : []) {
+    const answer = validateReaderAnswer(candidate, storyItems);
+    if (!answer) continue;
+    const key = answer.question.toLowerCase();
+    if (uniqueQuestions.has(key)) continue;
+    uniqueQuestions.add(key);
+    followUpQuestions.push(answer);
+    if (followUpQuestions.length === FOLLOW_UP_CAP) break;
+  }
+  const whyReadFirst = readerText(raw.whyReadFirst, 160);
+  const whyNow = readerText(raw.whyNow, 160);
+  const uncertainty = readerText(raw.uncertainty, 180);
+  return {
+    ...(whyReadFirst &&
+      READING_PRIORITIES.includes(raw.readingPriority) && {
+        whyReadFirst,
+        readingPriority: raw.readingPriority,
+      }),
+    ...(whyNow && { whyNow }),
+    ...(uncertainty && { uncertainty }),
+    ...(contextQuestion && { contextQuestion }),
+    ...(followUpQuestions.length && { followUpQuestions }),
+  };
+}
+
 /**
  * Validate model output against the store. Unknown item ids are dropped and
  * counted, an item cited by two stories stays with the first, stories left
@@ -382,11 +471,18 @@ function validEventAt(value, nowMs) {
  * actor ids outside the theater list are dropped and counted. Text fields
  * lose URLs.
  * @param {unknown} output Parsed JSON.
- * @param {{knownItemIds: Set<string>, openStories: Map<string, object>, categoryIds: string[], actorIds?: string[], nowMs: number}} context
+ * @param {{knownItemIds: Set<string>, readerEvidenceIds?: Set<string>, openStories: Map<string, object>, categoryIds: string[], actorIds?: string[], nowMs: number}} context
  */
 export function validateDigestOutput(
   output,
-  { knownItemIds, openStories, categoryIds, actorIds = [], nowMs },
+  {
+    knownItemIds,
+    readerEvidenceIds = knownItemIds,
+    openStories,
+    categoryIds,
+    actorIds = [],
+    nowMs,
+  },
 ) {
   if (!Array.isArray(output?.stories)) {
     const error = new Error('digest output has no stories array');
@@ -479,6 +575,10 @@ export function validateDigestOutput(
         }))
         .filter((claim) => claim.text),
       whatsNew: cleanText(raw.whatsNew, 300),
+      ...validateReaderFields(
+        raw,
+        new Set(itemIds.filter((itemId) => readerEvidenceIds.has(itemId))),
+      ),
       contradictions: (Array.isArray(raw.contradictions)
         ? raw.contradictions
         : []
@@ -678,8 +778,25 @@ export async function runDigest({
     });
   let validated;
   try {
+    const selectedItemIds = selected.items.map((item) => item.id);
+    const suppliedItemIds = new Set([
+      ...selectedItemIds,
+      ...open.flatMap((story) => story.itemIds),
+    ]);
+    const readerEvidenceIds = new Set(selectedItemIds);
+    for (const story of open) {
+      const linkedIds = new Set(story.itemIds);
+      for (const claim of story.claims || []) {
+        if (!claim.text) continue;
+        for (const id of claim.itemIds || [])
+          if (linkedIds.has(id)) readerEvidenceIds.add(id);
+      }
+    }
     validated = validateDigestOutput(parsed, {
-      knownItemIds,
+      knownItemIds: new Set(
+        [...suppliedItemIds].filter((id) => knownItemIds.has(id)),
+      ),
+      readerEvidenceIds,
       openStories: new Map(open.map((story) => [story.id, story])),
       categoryIds,
       actorIds,
