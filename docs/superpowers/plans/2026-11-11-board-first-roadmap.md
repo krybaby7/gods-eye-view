@@ -780,6 +780,16 @@ Added on 2026-11-27:
     When a motive is disputed or uncertain, show who offers each explanation, what supports
     it and what remains unknown. The presentation and implementation are still open.
 
+44. **Give each story a way into its context.** On 3 December the owner tried a sample of
+    four stories from the first World run. After it was proposed as the reference for the
+    first build, the owner said “ok im ready. you can go ahead”. The opening list should
+    explain what makes a development worth reading. A story should help readers understand
+    the events and people its headline assumes they already know, then let them ask their
+    own question. All eligible open stories remain available.
+
+    The owner approved installing the checked build and adding sourced context to the saved
+    edition with an exact backup, so the first test can use news they have already collected.
+
 ## 6. Risks
 
 - **Stage 1 is bigger than it looks.** Most of its lines are in panels the owner did not write.
