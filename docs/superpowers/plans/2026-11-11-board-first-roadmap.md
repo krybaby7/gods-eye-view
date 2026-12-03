@@ -1872,6 +1872,19 @@ app opened in a browser, a Refresh, live map tiles, a phone.
 A reader wanted to understand why a decision happened when it did. The context should give
 the stated reason and any sourced interpretation whose basis the reader can examine.
 
+**Owner test, the first story reader.** Pull request 48 merged on 3 December. Today gives a
+reason for each reading priority. Opening a story shows context and follow-up questions with
+links to the reporting. Readers can draft their own question, then press Ask in Search
+Layers to spend one Claude call on up to eight saved articles. Opening the prepared answers
+uses the saved edition. The digest now prepares context when it writes or updates a story.
+
+The tested head `29e397967` and merge `5970e38ab` have identical trees. All 32 release
+checks and the separate Street level fixture passed. The installed release started through
+the Windows shortcut and passed its release check. All 57 open stories in the first World
+edition have reading notes, with 122 answers linked to saved articles. The original edition
+was backed up and its original fields verified. Live model output under the new instructions
+has yet to be tested with the owner's plan.
+
 **The stage 0 mock.** A private artifact, <https://claude.ai/artifact/Xz8cSXbG97cCbXVrkTrPoK>. It
 holds eight boards: the six screens of stage 0, the page of design tokens and the board on how news
 is filed (decision 31). Every screen is drawn over a capture of the owner's saved board (section
