@@ -1,6 +1,12 @@
 import { buildTodayItems } from './todayItems.js';
 
 const VISIBLE_ITEMS = 5;
+const QUESTION_BASIS = Object.freeze({
+  reported: 'From the reporting',
+  'participant-claim': 'Participant claim',
+  analysis: 'Interpretation',
+  uncertain: 'Still uncertain',
+});
 /** Outlets a row names before "and N more"; the opened story names all. */
 const ROW_OUTLETS = 3;
 const dayFormat = new Intl.DateTimeFormat('en-GB', {
@@ -60,11 +66,13 @@ export function createTodayPanel({
   openSources,
   openCountry,
   frameCountry,
+  onAskStoryQuestion,
 }) {
   const find = (id) => document.getElementById(id);
   const empty = find('frame-today-empty');
   const next = find('frame-today-next');
   const list = find('frame-today-list');
+  const readingOrder = find('frame-today-reading-order');
   const more = find('frame-today-more');
   const story = find('frame-today-story');
   const countrySheet = find('world-character-sheet');
@@ -74,6 +82,13 @@ export function createTodayPanel({
   const storyNew = find('frame-today-story-new');
   const storySources = find('frame-today-story-sources');
   const storyClose = find('frame-today-story-close');
+  const storyWhyNow = find('frame-today-story-why-now');
+  const storyQuestions = find('frame-today-story-questions');
+  const storyUncertainty = find('frame-today-story-uncertainty');
+  const askForm = find('frame-today-story-ask-form');
+  const questionInput = find('frame-today-story-question');
+  const askStatus = find('frame-today-story-ask-status');
+
   if (!list || !story) return { destroy() {} };
 
   const buttons = new Map();
@@ -81,6 +96,8 @@ export function createTodayPanel({
   let newsSnapshot = news?.getSnapshot() ?? null;
   let expanded = false;
   let openId = null;
+  let openRow = null;
+  let askRequest = 0;
   // The news story Today selected, so closing clears only its own choice.
   let selectedByToday = null;
   // The story the map selected for Today's opened story; when the map's
@@ -97,7 +114,109 @@ export function createTodayPanel({
     return node;
   }
 
+  function makeSourceLink({ outlet, href, title }) {
+    const link = makeText('a', 'frame-today-source-link', outlet);
+    link.setAttribute('href', href);
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noopener noreferrer');
+    if (title) link.setAttribute('aria-label', `${outlet} — ${title}`);
+    return link;
+  }
+
+  function showSection(section, text) {
+    if (!section) return;
+    section.hidden = !text;
+    section.querySelector('p').textContent = text;
+  }
+
+  function questionAnswer(entry) {
+    const answer = document.createElement('div');
+    answer.append(
+      makeText('p', 'frame-today-answer-basis', QUESTION_BASIS[entry.basis]),
+      makeText('p', '', entry.answer),
+    );
+    if (entry.sources.length) {
+      const sources = document.createElement('ul');
+      sources.className = 'frame-today-answer-sources';
+      sources.setAttribute('aria-label', 'Sources for this answer');
+      for (const source of entry.sources) {
+        const item = document.createElement('li');
+        item.append(makeSourceLink(source));
+        sources.append(item);
+      }
+      answer.append(sources);
+    }
+    return answer;
+  }
+
+  function fillQuestions(row) {
+    if (!storyQuestions) return;
+    const visible = [];
+    if (row.contextQuestion) {
+      const context = document.createElement('section');
+      context.className = 'frame-today-reading-context';
+      context.append(
+        makeText('h3', '', row.contextQuestion.question),
+        questionAnswer(row.contextQuestion),
+      );
+      visible.push(context);
+    }
+    if (row.followUpQuestions.length) {
+      const nextQuestions = document.createElement('section');
+      nextQuestions.className = 'frame-today-follow-ups';
+      nextQuestions.append(makeText('h3', '', 'Ask next'));
+      const open = new Set(
+        [...storyQuestions.querySelectorAll('details[open] > summary')].map(
+          ({ textContent }) => textContent,
+        ),
+      );
+      for (const entry of row.followUpQuestions) {
+        const details = document.createElement('details');
+        details.open = open.has(entry.question);
+        details.append(
+          makeText('summary', '', entry.question),
+          questionAnswer(entry),
+        );
+        nextQuestions.append(details);
+      }
+      visible.push(nextQuestions);
+    }
+    storyQuestions.replaceChildren(...visible);
+  }
+
+  function resetQuestionForm() {
+    askRequest += 1;
+    if (questionInput) questionInput.value = '';
+    if (askStatus) {
+      askStatus.textContent = '';
+      askStatus.hidden = true;
+    }
+  }
+
+  async function askQuestion(event) {
+    event.preventDefault();
+    const question = questionInput?.value.trim();
+    if (!question || !openRow || !onAskStoryQuestion) return;
+    const currentRequest = ++askRequest;
+    if (askStatus) {
+      askStatus.hidden = false;
+      askStatus.textContent = 'Opening Search Layers…';
+    }
+    let opened;
+    try {
+      opened = await onAskStoryQuestion(openRow, question);
+    } catch {
+      opened = false;
+    }
+    if (currentRequest !== askRequest || !askStatus) return;
+    askStatus.textContent = opened
+      ? 'Question ready in Search Layers.'
+      : 'Search Layers could not be opened.';
+  }
+
   function fillStory(row) {
+    openRow = row;
+    if (askForm) askForm.hidden = !onAskStoryQuestion;
     const context = readingContext(row);
     const signature = JSON.stringify([
       row.title,
@@ -105,6 +224,10 @@ export function createTodayPanel({
       row.summary,
       row.whatsNew,
       row.citations,
+      row.whyNow,
+      row.contextQuestion,
+      row.followUpQuestions,
+      row.uncertainty,
     ]);
     if (signature === renderedStory) return;
     renderedStory = signature;
@@ -118,18 +241,20 @@ export function createTodayPanel({
       storySummary.hidden = !row.summary;
     }
     if (storyNew) {
-      storyNew.textContent = row.whatsNew ? `New: ${row.whatsNew}` : '';
-      storyNew.hidden = !row.whatsNew;
+      const update =
+        row.whatsNew === row.whyNow && storyWhyNow ? '' : row.whatsNew;
+      storyNew.textContent = update ? `New: ${update}` : '';
+      storyNew.hidden = !update;
     }
+    showSection(storyWhyNow, row.whyNow);
+    fillQuestions(row);
+    showSection(storyUncertainty, row.uncertainty);
     let refocus = null;
     storySources.replaceChildren(
-      ...row.citations.map(({ outlet, href }) => {
+      ...row.citations.map((source) => {
         const item = document.createElement('li');
-        const link = makeText('a', 'frame-today-source-link', outlet);
-        link.setAttribute('href', href);
-        link.setAttribute('target', '_blank');
-        link.setAttribute('rel', 'noopener noreferrer');
-        if (outlet === focusedOutlet) refocus = link;
+        const link = makeSourceLink(source);
+        if (source.outlet === focusedOutlet) refocus = link;
         item.append(link);
         return item;
       }),
@@ -155,6 +280,9 @@ export function createTodayPanel({
     if (!openId) return;
     const previousId = openId;
     openId = null;
+    openRow = null;
+    resetQuestionForm();
+    storyQuestions?.replaceChildren();
     openedSelected = null;
     renderedStory = null;
     story.hidden = true;
@@ -181,6 +309,10 @@ export function createTodayPanel({
     countryOpener = null;
     world?.clearSelection?.();
     buttons.get(openId)?.setAttribute('aria-expanded', 'false');
+    if (openId !== row.id) {
+      resetQuestionForm();
+      storyQuestions?.replaceChildren();
+    }
     openId = row.id;
     fillStory(row);
     story.hidden = false;
@@ -216,8 +348,9 @@ export function createTodayPanel({
       makeText('span', 'frame-today-title', row.title),
       makeText('span', 'frame-today-context', readingContext(row)),
       makeText('span', 'frame-today-context', outletLine(row.sources)),
-      makeText('span', 'frame-today-reason', row.reason),
     );
+    if (row.reason)
+      button.append(makeText('span', 'frame-today-reason', row.reason));
     button.addEventListener('click', () => activate(row));
     buttons.set(row.id, button);
     item.append(button);
@@ -246,7 +379,16 @@ export function createTodayPanel({
     empty.hidden = rows.length > 0;
     list.hidden = !rows.length;
     more.hidden = rows.length <= VISIBLE_ITEMS;
-    more.textContent = expanded ? 'Show fewer' : 'Show more';
+    if (readingOrder) {
+      const stories = rows.filter(({ target }) => target.kind === 'story');
+      readingOrder.hidden = !stories.length;
+      readingOrder.textContent = stories.some(({ priority }) => priority !== 0)
+        ? 'Stories are ordered by the consequences identified in the digest, then by date.'
+        : 'Stories are ordered by date.';
+    }
+    more.textContent = expanded
+      ? 'Show fewer updates'
+      : `Show all ${rows.length} updates`;
     more.setAttribute('aria-expanded', String(expanded));
     buttons.clear();
     list.replaceChildren(
@@ -317,9 +459,10 @@ export function createTodayPanel({
     [more, 'click', onMore],
     [storyClose, 'click', closeFromControl],
     [story, 'keydown', onStoryKey],
+    [askForm, 'submit', askQuestion],
   ];
   for (const [node, event, listener] of listeners)
-    if (listener) node.addEventListener(event, listener);
+    if (listener) node?.addEventListener(event, listener);
   const unsubscribeWorld = world?.subscribe(updateWorld);
   const unsubscribeNews = news?.subscribe(updateNews);
   render();
@@ -340,7 +483,7 @@ export function createTodayPanel({
       unsubscribeWorld?.();
       unsubscribeNews?.();
       for (const [node, event, listener] of listeners)
-        if (listener) node.removeEventListener(event, listener);
+        if (listener) node?.removeEventListener(event, listener);
       closeStory({ restoreFocus: false });
       buttons.clear();
       list.replaceChildren();

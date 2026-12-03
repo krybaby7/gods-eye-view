@@ -181,9 +181,28 @@ function normalizeHotspot(raw) {
   };
 }
 
+function normalizeReadingQuestion(raw, itemIds) {
+  const question = textOrNull(raw?.question, 200);
+  const answer = textOrNull(raw?.answer, 800);
+  const basis = raw?.basis;
+  if (
+    !question ||
+    !answer ||
+    !['reported', 'analysis', 'uncertain'].includes(basis)
+  )
+    return null;
+  const sourceItemIds = [...new Set(stringList(raw.sourceItemIds, 20))].filter(
+    (id) => itemIds.includes(id),
+  );
+  return sourceItemIds.length
+    ? { question, answer, basis, sourceItemIds }
+    : null;
+}
+
 function normalizeStory(raw) {
   if (!raw || typeof raw.id !== 'string' || typeof raw.title !== 'string')
     return null;
+  const itemIds = stringList(raw.itemIds);
   return {
     id: raw.id,
     title: text(raw.title, 200),
@@ -195,7 +214,21 @@ function normalizeStory(raw) {
     eventAt: isoOrNull(raw.eventAt),
     firstSeenAt: isoOrNull(raw.firstSeenAt),
     updatedAt: isoOrNull(raw.updatedAt),
-    itemIds: stringList(raw.itemIds),
+    itemIds,
+    readingPriority: ['high', 'normal', 'low'].includes(raw.readingPriority)
+      ? raw.readingPriority
+      : null,
+    whyReadFirst: textOrNull(raw.whyReadFirst, 400),
+    whyNow: textOrNull(raw.whyNow, 500),
+    contextQuestion: normalizeReadingQuestion(raw.contextQuestion, itemIds),
+    followUpQuestions: (Array.isArray(raw.followUpQuestions)
+      ? raw.followUpQuestions
+      : []
+    )
+      .map((question) => normalizeReadingQuestion(question, itemIds))
+      .filter(Boolean)
+      .slice(0, 4),
+    uncertainty: textOrNull(raw.uncertainty, 500),
     claims: (Array.isArray(raw.claims) ? raw.claims : [])
       .filter((claim) => claim && typeof claim.text === 'string')
       .slice(0, 20)

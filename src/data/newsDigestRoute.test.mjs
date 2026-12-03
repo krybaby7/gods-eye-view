@@ -130,6 +130,19 @@ function groupingModel(costs = []) {
                       },
                     ],
                     whatsNew: '',
+                    readingPriority: 'normal',
+                    whyReadFirst:
+                      'The accounts differ on what the port strike hit.',
+                    whyNow: 'CENTCOM issued an account of the strike.',
+                    uncertainty: 'The target is disputed.',
+                    contextQuestion: {
+                      question: 'What did the strike hit?',
+                      answer:
+                        'CENTCOM said it hit drone storage. IRNA described a warehouse explosion.',
+                      basis: 'reported',
+                      sourceItemIds: [ids[0], ids[1]],
+                    },
+                    followUpQuestions: [],
                     contradictions: [
                       'IRNA says a civilian warehouse; CENTCOM says a drone storage site.',
                     ],
@@ -447,6 +460,16 @@ test('stories survive a restart, with cited items kept after the item store drop
   });
   const snapshot = await restarted.snapshot();
   assert.equal(snapshot.stories.length, 1);
+  const [story] = snapshot.stories;
+  assert.equal(story.readingPriority, 'normal');
+  assert.equal(story.whyNow, 'CENTCOM issued an account of the strike.');
+  assert.equal(story.contextQuestion.basis, 'reported');
+  assert.equal(story.contextQuestion.sourceItemIds.length, 2);
+  assert.ok(
+    story.contextQuestion.sourceItemIds.every((id) =>
+      story.itemIds.includes(id),
+    ),
+  );
   assert.equal(snapshot.lastDigest.status, 'ok');
   await restarted.stop();
 });

@@ -61,7 +61,7 @@ function assignSourceIds(sources, priorSources, registry, runId) {
         checkedBy: source.checkedBy,
         firstRunId: runId,
         registeredSourceId: registered?.id ?? null,
-        publisher: registered?.name ?? domain,
+        publisher: registered?.name || source.outlet || domain,
         kind: registered?.kind ?? 'unknown',
         perspective: registered?.perspective ?? 'unregistered',
       };

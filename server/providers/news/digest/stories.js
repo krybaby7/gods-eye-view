@@ -289,6 +289,12 @@ export function mergeDigest({
         itemIds: [...next.itemIds, ...kept],
         claims: next.claims,
         whatsNew: next.whatsNew,
+        readingPriority: next.readingPriority,
+        whyReadFirst: next.whyReadFirst,
+        whyNow: next.whyNow,
+        uncertainty: next.uncertainty,
+        contextQuestion: next.contextQuestion,
+        followUpQuestions: next.followUpQuestions,
         contradictions: next.contradictions,
         status: next.status,
         kind: next.kind === 'development' ? 'development' : 'event',
@@ -312,7 +318,23 @@ export function mergeDigest({
       stories.push(story);
     } else if (remaining.length) {
       stories.push(
-        withComputedFields({ ...story, itemIds: remaining }, context),
+        withComputedFields(
+          {
+            ...story,
+            itemIds: remaining,
+            claims: (story.claims || []).filter((claim) =>
+              (claim.itemIds || []).every((id) => remaining.includes(id)),
+            ),
+            // The original reader copy may rely on evidence that moved.
+            readingPriority: undefined,
+            whyReadFirst: undefined,
+            whyNow: undefined,
+            uncertainty: undefined,
+            contextQuestion: undefined,
+            followUpQuestions: undefined,
+          },
+          context,
+        ),
       );
     }
   }

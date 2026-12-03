@@ -513,9 +513,10 @@ export function createSearchesLayer({
       notify('filter');
     },
 
-    async ask(question, { agent } = {}) {
+    async ask(question, { agent, storyContext } = {}) {
       const result = await source.ask(question, {
         agent,
+        ...(storyContext ? { storyContext } : {}),
         signal: lifetime?.signal,
       });
       pendingAsk = true;
