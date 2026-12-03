@@ -1169,7 +1169,8 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
       if (!storyContext) generalDraft = question.value;
       storyContext = context;
       const articleCount = context.savedArticles.length;
-      storyTitle.textContent = `${context.title} · Saved reporting only · ${articleCount} ${articleCount === 1 ? 'article' : 'articles'}`;
+      const articleLabel = articleCount === 1 ? 'article' : 'articles';
+      storyTitle.textContent = `${context.title} · Saved reporting only · ${articleCount} ${articleLabel}`;
       storyScope.hidden = false;
       question.value = text;
       renderAsk();
