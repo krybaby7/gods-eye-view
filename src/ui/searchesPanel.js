@@ -68,6 +68,8 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
   const confirming = new Set();
   const pending = new Set();
   let activeSearch;
+  let storyContext;
+  let generalDraft = '';
 
   function h(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -121,6 +123,22 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
       void ask();
     },
   });
+  const storyTitle = h('span');
+  const storyScope = row(
+    storyTitle,
+    button('Clear story scope', () => {
+      clearStoryDraft();
+      question.focus({ preventScroll: true });
+    }),
+  );
+  storyScope.hidden = true;
+  function clearStoryDraft() {
+    storyContext = undefined;
+    storyScope.hidden = true;
+    question.value = generalDraft;
+    generalDraft = '';
+    renderAsk();
+  }
   const agent = h(
     'select',
     { class: 'panel-surface-control', 'aria-label': 'Search agent' },
@@ -150,6 +168,7 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
         void ask();
       },
     },
+    storyScope,
     question,
     row(agent, submit),
     askReason,
@@ -205,15 +224,22 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
 
   async function ask() {
     const text = question.value.trim();
+    const context = storyContext;
     if (submit.disabled || asking || destroyed) return;
     asking = true;
     error = '';
     renderAsk();
     renderMessage();
     try {
-      const result = await layer.ask(text, { agent: agent.value });
+      const result = await layer.ask(text, {
+        agent: agent.value,
+        ...(context ? { storyContext: context } : {}),
+      });
       if (destroyed) return;
-      if (question.value.trim() === text) question.value = '';
+      if (question.value.trim() === text && context === storyContext) {
+        if (context) clearStoryDraft();
+        else question.value = '';
+      }
       if (result?.id) {
         opened.add(result.id);
         if (filter) {
@@ -593,6 +619,11 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
     return h(
       'div',
       { class: 'searches-open' },
+      search.storyContext &&
+        search.status === 'ready' &&
+        !answer?.summary?.length
+        ? note('The saved reporting did not provide a sourced answer.')
+        : null,
       ...(answer?.summary || []).map(({ text, sourceIds }, index) =>
         h(
           'div',
@@ -641,7 +672,7 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
               ),
             ),
           )
-        : search.run
+        : search.run && !search.storyContext
           ? note('No findings match this view.')
           : null,
     );
@@ -709,7 +740,13 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
       { class: 'searches-actions' },
       row(
         button(
-          pending.has(update) ? 'Starting update…' : 'Update',
+          pending.has(update)
+            ? search.storyContext
+              ? 'Starting answer…'
+              : 'Starting update…'
+            : search.storyContext
+              ? 'Answer again'
+              : 'Update',
           () => runAction(update, () => layer.action('update', { id })),
           {
             disabled: Boolean(
@@ -843,7 +880,7 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
       'article',
       { class: 'searches-search' },
       row(
-        swatch,
+        search.storyContext ? null : swatch,
         button(label, () => toggle(opened, id), {
           class: 'panel-surface-control searches-search-title',
           'aria-expanded': String(open),
@@ -865,8 +902,15 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
           'data-search-focus': keyed(id, 'actions'),
         }),
       ),
-      note([time ? `As of ${time}` : '', counts].filter(Boolean).join(' · ')),
-      !search.visible && search.colorIndex === null
+      note(
+        [
+          time ? `As of ${time}` : '',
+          search.storyContext ? 'Saved story answer' : counts,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ),
+      !search.storyContext && !search.visible && search.colorIndex === null
         ? note('Saved hidden: all 8 colours are in use')
         : null,
       running ? note('Running') : null,
@@ -960,8 +1004,9 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
     activeSearch = snapshot.searches?.find(({ running }) => running);
     runningLine.hidden = !activeSearch;
     if (!activeSearch) return;
-    const text =
-      activeSearch.running.stage === 'map'
+    const text = activeSearch.storyContext
+      ? 'Answering from saved reporting…'
+      : activeSearch.running.stage === 'map'
         ? 'Placing findings…'
         : 'Searching the web…';
     if (stage.textContent !== text) stage.textContent = text;
@@ -1119,6 +1164,19 @@ export function createSearchesPanel(container, { layer, onOpenWarStory } = {}) {
   }
   render();
   return {
+    draftStoryQuestion(text, context) {
+      if (destroyed || !text.trim()) return false;
+      if (!storyContext) generalDraft = question.value;
+      storyContext = context;
+      const articleCount = context.savedArticles.length;
+      const articleLabel = articleCount === 1 ? 'article' : 'articles';
+      storyTitle.textContent = `${context.title} · Saved reporting only · ${articleCount} ${articleLabel}`;
+      storyScope.hidden = false;
+      question.value = text;
+      renderAsk();
+      question.focus({ preventScroll: true });
+      return true;
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;

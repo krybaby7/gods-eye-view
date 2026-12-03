@@ -18,7 +18,7 @@ function channel(snapshot) {
   };
 }
 
-function fixture({ board = null, digest = null } = {}) {
+function fixture({ board = null, digest = null, onAskStoryQuestion } = {}) {
   const document = createFakeDocument();
   const make = (tag, id, parent = document.body) => {
     const element = document.createElement(tag);
@@ -41,6 +41,15 @@ function fixture({ board = null, digest = null } = {}) {
   const context = make('p', 'frame-today-story-context', story);
   const summary = make('p', 'frame-today-story-summary', story);
   const whatsNew = make('p', 'frame-today-story-new', story);
+  const readingOrder = make('p', 'frame-today-reading-order');
+  const whyNow = make('section', 'frame-today-story-why-now', story);
+  make('p', 'why-now-content', whyNow);
+  const questions = make('div', 'frame-today-story-questions', story);
+  const uncertainty = make('section', 'frame-today-story-uncertainty', story);
+  make('p', 'uncertainty-content', uncertainty);
+  const askForm = make('form', 'frame-today-story-ask-form', story);
+  const askInput = make('textarea', 'frame-today-story-question', askForm);
+  const askStatus = make('p', 'frame-today-story-ask-status', askForm);
   const sources = make('ul', 'frame-today-story-sources', story);
   const world = channel(board);
   const news = channel(digest);
@@ -69,6 +78,7 @@ function fixture({ board = null, digest = null } = {}) {
       return true;
     },
     frameCountry: (code) => calls.push(['frame-country', code]),
+    onAskStoryQuestion,
   });
   return {
     document,
@@ -82,6 +92,13 @@ function fixture({ board = null, digest = null } = {}) {
     context,
     summary,
     whatsNew,
+    whyNow,
+    readingOrder,
+    questions,
+    uncertainty,
+    askForm,
+    askInput,
+    askStatus,
     sources,
     worldSheet,
     countryTitle,
@@ -179,7 +196,7 @@ test('a row shows the headline, place and time, outlets and reason', () => {
     'A strike hit a fixture depot.',
     'Fixture City · updated 9 Nov 2026, 08:05 UTC',
     'Fixture Courier · Fixture Herald · Fixture Ledger and 2 more',
-    'Reported by 5 outlets',
+    'Fixture outlets agreed on the time.',
   ]);
   const few = fixture({ digest: digest() });
   assert.equal(
@@ -202,10 +219,10 @@ test('opening a located story shows its text and every outlet, and selects it on
     'Fixture City · updated 9 Nov 2026, 08:05 UTC',
   );
   assert.equal(f.summary.textContent, 'Fixture summary of the depot strike.');
-  assert.equal(f.whatsNew.hidden, false);
+  assert.equal(f.whyNow.hidden, false);
   assert.equal(
-    f.whatsNew.textContent,
-    'New: Fixture outlets agreed on the time.',
+    f.whyNow.querySelector('p').textContent,
+    'Fixture outlets agreed on the time.',
   );
   assert.deepEqual(
     links(f).map((link) => [
@@ -366,7 +383,7 @@ test('story text is shown as text, never as markup', () => {
   assert.equal(row.children[0].textContent, markup);
   assert.equal(f.storyTitle.textContent, markup);
   assert.equal(f.summary.textContent, markup);
-  assert.equal(f.whatsNew.textContent, `New: ${markup}`);
+  assert.equal(f.whyNow.querySelector('p').textContent, markup);
   for (const root of [f.list, f.story])
     assert.deepEqual(
       [...root.descendants()].filter((node) =>
@@ -445,4 +462,84 @@ test('an open source link keeps focus across unrelated updates and after its add
   });
   assert.equal(link().getAttribute('href'), 'https://herald.invalid/revised');
   assert.equal(f.document.activeElement, link());
+});
+
+test('the reader links answers to their own sources and hands off deliberate questions', async () => {
+  const requests = [];
+  const f = fixture({
+    digest: digest({
+      whyNow: 'The port is due to reopen tomorrow.',
+      readingPriority: 'high',
+      whyReadFirst: 'The closure is delaying cargo.',
+      contextQuestion: {
+        question: 'Which routes are affected?',
+        answer: 'The port notice names the inland route.',
+        basis: 'reported',
+        sourceItemIds: ['b'],
+      },
+      followUpQuestions: [
+        {
+          question: 'When might shipments resume?',
+          answer: 'A reopening depends on the inspection.',
+          basis: 'analysis',
+          sourceItemIds: ['a'],
+        },
+      ],
+      uncertainty: 'The time of inspection is still unknown.',
+    }),
+    onAskStoryQuestion: async (row, question) => {
+      requests.push([row.target.id, question]);
+      return true;
+    },
+  });
+  f.list.children[0].children[0].click();
+  assert.match(f.readingOrder.textContent, /consequences/);
+  assert.equal(
+    f.whyNow.querySelector('p').textContent,
+    'The port is due to reopen tomorrow.',
+  );
+  assert.equal(
+    f.questions.querySelector('h3').textContent,
+    'Which routes are affected?',
+  );
+  assert.equal(
+    f.questions.querySelector('a').getAttribute('href'),
+    'https://courier.invalid/b',
+  );
+  assert.equal(
+    f.questions.querySelector('summary').textContent,
+    'When might shipments resume?',
+  );
+  assert.equal(
+    f.uncertainty.querySelector('p').textContent,
+    'The time of inspection is still unknown.',
+  );
+  assert.deepEqual(requests, []);
+  f.askInput.value = '  Which road carries most of the cargo?  ';
+  f.askForm.dispatchEvent({ type: 'submit', preventDefault() {} });
+  await Promise.resolve();
+  assert.deepEqual(requests, [
+    ['depot', 'Which road carries most of the cargo?'],
+  ]);
+  assert.equal(f.askStatus.textContent, 'Question ready in Search Layers.');
+});
+
+test('a legacy participant claim has its own answer badge', () => {
+  const f = fixture({
+    digest: digest({
+      claims: [
+        {
+          text: 'The operator said the depot had reopened.',
+          actor: 'Operator',
+          status: 'participant-claim',
+          itemIds: ['a'],
+        },
+      ],
+    }),
+  });
+  f.list.children[0].children[0].click();
+  assert.equal(
+    f.questions.querySelector('.frame-today-answer-basis').textContent,
+    'Participant claim',
+  );
 });

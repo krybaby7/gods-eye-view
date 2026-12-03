@@ -612,3 +612,98 @@ test('a timed-out or cut-off call is charged an estimate, so the budget still co
     (error) => error.code === 'network' && error.cost === undefined,
   );
 });
+
+test('reader answers require their own story evidence and leave the story intact', () => {
+  const question = {
+    question: 'Why does the closure matter?',
+    answer: 'A closure could divert commercial traffic.',
+    basis: 'analysis',
+    sourceItemIds: ['a', 'a'],
+  };
+  const raw = {
+    stories: [
+      storyOut({
+        itemIds: ['a'],
+        readingPriority: 'high',
+        whyReadFirst: 'The closure could divert commercial traffic.',
+        whyNow: 'The port authority issued a closure order.',
+        uncertainty: 'The duration of the closure is unclear.',
+        contextQuestion: question,
+        followUpQuestions: [
+          {
+            ...question,
+            question: 'Which ships are affected?',
+            sourceItemIds: ['a', 'b'],
+          },
+          {
+            ...question,
+            question: 'When will the port reopen?',
+            basis: 'uncertain',
+          },
+        ],
+      }),
+    ],
+  };
+  const options = {
+    knownItemIds: new Set(['a', 'b']),
+    openStories: new Map(),
+    categoryIds: ['war-military'],
+    nowMs: NOW,
+  };
+  const {
+    stories: [story],
+  } = validateDigestOutput(raw, options);
+  assert.deepEqual(story.contextQuestion, {
+    ...question,
+    sourceItemIds: ['a'],
+  });
+  assert.deepEqual(
+    story.followUpQuestions.map(({ question }) => question),
+    ['When will the port reopen?'],
+  );
+  assert.equal(story.readingPriority, 'high');
+  assert.equal(story.whyNow, raw.stories[0].whyNow);
+  assert.equal(story.uncertainty, raw.stories[0].uncertainty);
+  raw.stories[0].contextQuestion = { ...question, basis: 'unknown' };
+  const {
+    stories: [withoutContext],
+  } = validateDigestOutput(raw, options);
+  assert.equal(withoutContext.title, story.title);
+  assert.equal(withoutContext.contextQuestion, undefined);
+  raw.stories[0].contextQuestion = {
+    ...question,
+    answer: 'Long answer. '.repeat(40),
+  };
+  const {
+    stories: [withoutClippedAnswer],
+  } = validateDigestOutput(raw, options);
+  assert.equal(withoutClippedAnswer.contextQuestion, undefined);
+});
+
+test('a linked older item is only answer evidence when a cited claim was supplied', async () => {
+  const contextQuestion = {
+    question: 'What did the port operator say?',
+    answer: 'The port operator said the crossing opened.',
+    basis: 'reported',
+    sourceItemIds: ['b'],
+  };
+  const prior = {
+    id: 'st_prior',
+    status: 'open',
+    updatedAt: new Date(NOW).toISOString(),
+    itemIds: ['b'],
+    claims: [],
+  };
+  const fetchImpl = async () =>
+    Response.json(completed([storyOut({ id: prior.id, contextQuestion })]));
+  const options = runOptions(fetchImpl, {
+    openStories: [prior],
+    newItems: [item('a')],
+  });
+  const withoutClaim = await runDigest(options);
+  assert.deepEqual(withoutClaim.stories[0].itemIds, ['a', 'b']);
+  assert.equal(withoutClaim.stories[0].contextQuestion, undefined);
+  prior.claims = [{ text: contextQuestion.answer, itemIds: ['b'] }];
+  const withClaim = await runDigest(options);
+  assert.deepEqual(withClaim.stories[0].contextQuestion, contextQuestion);
+});

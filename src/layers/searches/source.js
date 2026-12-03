@@ -45,8 +45,12 @@ export function createSearchesSource({
       if (!snapshot) throw new Error('Malformed Searches snapshot');
       return snapshot;
     },
-    ask(question, { agent, signal } = {}) {
-      return request('', { method: 'POST', body: { question, agent }, signal });
+    ask(question, { agent, signal, storyContext } = {}) {
+      return request('', {
+        method: 'POST',
+        body: { question, agent, storyContext },
+        signal,
+      });
     },
     action(action, { id, findingId, signal, ...fields }) {
       const path = `/${encodeURIComponent(id)}`;

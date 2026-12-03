@@ -55,6 +55,7 @@ function write(storage, key, value) {
  * @param {() => void} [options.openSources]
  * @param {(iso3: string) => void} [options.openCountry]
  * @param {(iso3: string) => void} [options.frameCountry]
+ * @param {(row: object, question: string) => Promise<boolean>} [options.onAskStoryQuestion]
  * @param {() => Date} [options.now]
  */
 export function createFrame({
@@ -69,6 +70,7 @@ export function createFrame({
   openSources,
   openCountry,
   frameCountry,
+  onAskStoryQuestion,
   now = () => new Date(),
 } = {}) {
   const body = document.body;
@@ -95,6 +97,7 @@ export function createFrame({
     openSources,
     openCountry,
     frameCountry,
+    onAskStoryQuestion,
   });
   const fold = find('frame-today-fold');
   const open = find('frame-today-open');

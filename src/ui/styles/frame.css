@@ -752,6 +752,13 @@ body.gev-frame:has([data-world-lens='diplomacy'][aria-pressed='true'])
   color: var(--text-2);
 }
 
+.frame-today-reading-order {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--text-2);
+  font: var(--type-caption);
+}
+
 .frame-today-list {
   margin: 0;
   padding: 0;
@@ -829,8 +836,69 @@ body.gev-frame:has([data-world-lens='diplomacy'][aria-pressed='true'])
   padding-inline-start: var(--space-4);
 }
 
+.frame-today-reading-context {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border-inline-start: 3px solid var(--link);
+  background: var(--surface-2);
+}
+
+.frame-today-reading-context h3 {
+  margin-block-start: 0;
+}
+
+.frame-today-follow-ups details {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line-soft);
+}
+
+.frame-today-follow-ups summary {
+  color: var(--link);
+  font: var(--type-heading);
+  cursor: pointer;
+}
+
+.frame-today-follow-ups details > div {
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.frame-today-answer-basis {
+  color: var(--text-2);
+  font: var(--type-caption);
+}
+
+.frame-today-story-body .frame-today-answer-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: 0;
+  list-style: none;
+  font: var(--type-small);
+}
+
 .frame-today-source-link {
   color: var(--link);
+}
+
+#frame-today-story-ask-form:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block: var(--space-4) var(--space-2);
+}
+
+#frame-today-story-question {
+  width: 100%;
+  padding: var(--space-2);
+  background: transparent;
+  color: var(--text-1);
+  border: 1px solid var(--line-soft);
+  font: inherit;
+  resize: vertical;
+}
+
+#frame-today-story-ask-status:empty {
+  display: none;
 }
 
 /* ── The sheet: content first ── */

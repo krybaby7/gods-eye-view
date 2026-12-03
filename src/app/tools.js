@@ -6,6 +6,7 @@ import { initImageryBoxTool } from '../ui/imageryBoxTool.js';
 import { createRecentImageryPanel } from '../ui/recentImagery.js';
 import { createSituationPanel } from '../ui/situationPanel.js';
 import { createSearchesPanel } from '../ui/searchesPanel.js';
+import { normalizeSearchStoryContext } from '../layers/searches/storyContext.js';
 import { createWorldPanel } from '../ui/worldPanel.js';
 import { createFrame } from '../ui/frame.js';
 import { createBoardSearch } from '../ui/boardSearch.js';
@@ -115,9 +116,11 @@ export function createApplicationTools({
     defer(() => data.presentation.attachSituation(null));
   }
   const searches = dataManager.layers.get('searches')?.module;
+  let searchesPanel;
+  let storyQuestionRequest = 0;
   if (searches) {
-    data.presentation.attachSearches((container) =>
-      createSearchesPanel(container, {
+    data.presentation.attachSearches((container) => {
+      searchesPanel = createSearchesPanel(container, {
         layer: searches,
         onOpenWarStory: news
           ? async ({ id, theaterId }) => {
@@ -137,8 +140,9 @@ export function createApplicationTools({
                   ?.click();
             }
           : null,
-      }),
-    );
+      });
+      return searchesPanel;
+    });
     defer(() => data.presentation.attachSearches(null));
   }
   if (startChrome)
@@ -269,6 +273,28 @@ export function createApplicationTools({
       ? (storyId) => news.selectStory(storyId, { focus: true })
       : undefined,
     clearStory: news ? () => news.clearSelection() : undefined,
+    onAskStoryQuestion: searches
+      ? async (story, question) => {
+          const context = normalizeSearchStoryContext(story);
+          if (!context || signal.aborted) return false;
+          const request = ++storyQuestionRequest;
+          const enabled = await dataManager.setEnabled('searches', true, {
+            origin: 'user',
+            signal,
+          });
+          if (
+            !enabled ||
+            signal.aborted ||
+            !searchesPanel ||
+            request !== storyQuestionRequest
+          )
+            return false;
+          styleManager.setPanelCollapsed('searches-panel', false, {
+            explicit: true,
+          });
+          return searchesPanel.draftStoryQuestion(question, context);
+        }
+      : undefined,
     openSources: () => openMenuSection('sources'),
     openCountry,
     frameCountry,
