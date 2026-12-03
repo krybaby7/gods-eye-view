@@ -528,7 +528,7 @@ test('a normalized snapshot keeps the story text and its place', () => {
           question: 'Who can proceed with the proposal?',
           answer: 'The council needs a vote to advance the proposal.',
           basis: 'reported',
-          sourceItemIds: ['i1', 'missing'],
+          sourceItemIds: ['i1'],
         },
         followUpQuestions: [
           {
@@ -541,7 +541,7 @@ test('a normalized snapshot keeps the story text and its place', () => {
             question: 'Check unrelated story?',
             answer: 'Unrelated.',
             basis: 'reported',
-            sourceItemIds: ['missing'],
+            sourceItemIds: ['i1', 'missing'],
           },
         ],
         uncertainty: 'The proposal text remains under discussion.',

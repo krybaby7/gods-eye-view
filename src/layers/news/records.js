@@ -191,12 +191,19 @@ function normalizeReadingQuestion(raw, itemIds) {
     !['reported', 'analysis', 'uncertain'].includes(basis)
   )
     return null;
-  const sourceItemIds = [...new Set(stringList(raw.sourceItemIds, 20))].filter(
-    (id) => itemIds.includes(id),
-  );
-  return sourceItemIds.length
-    ? { question, answer, basis, sourceItemIds }
-    : null;
+  if (
+    !Array.isArray(raw.sourceItemIds) ||
+    !raw.sourceItemIds.length ||
+    raw.sourceItemIds.length > 3 ||
+    !raw.sourceItemIds.every((id) => itemIds.includes(id))
+  )
+    return null;
+  return {
+    question,
+    answer,
+    basis,
+    sourceItemIds: [...new Set(raw.sourceItemIds)],
+  };
 }
 
 function normalizeStory(raw) {
