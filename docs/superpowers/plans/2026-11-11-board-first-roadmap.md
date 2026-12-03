@@ -774,6 +774,12 @@ Added on 2026-11-27:
     at all, because they need live data or a microphone: Nearby with real planes and ships, a
     radio playing, the voice card listening. These come with the owner's own test.
 
+43. **Story context includes questions about motives and timing.** On 3 December the owner
+    asked, “why is the UAE leaving now ?” and wanted access to the facts behind a possible
+    explanation so readers can “understand and make our own opinions on a situation”.
+    When a motive is disputed or uncertain, show who offers each explanation, what supports
+    it and what remains unknown. The presentation and implementation are still open.
+
 ## 6. Risks
 
 - **Stage 1 is bigger than it looks.** Most of its lines are in panels the owner did not write.
@@ -1851,6 +1857,10 @@ against the running app: the served entry and its four linked files match the bu
 board is turn 6 of 2026-11-11 with 256 countries. The app reports no error and rewrote its search
 index at start. `releases\8cb32b38` is kept for going back. Not checked: a page of the installed
 app opened in a browser, a Refresh, live map tiles, a phone.
+
+**Owner test, understanding motives.** Decision 43 came from reading the first World run.
+A reader wanted to understand why a decision happened when it did. The context should give
+the stated reason and any sourced interpretation whose basis the reader can examine.
 
 **The stage 0 mock.** A private artifact, <https://claude.ai/artifact/Xz8cSXbG97cCbXVrkTrPoK>. It
 holds eight boards: the six screens of stage 0, the page of design tokens and the board on how news
