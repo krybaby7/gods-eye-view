@@ -145,8 +145,9 @@ export function buildLexicon({
   for (const name of NAMES_NOT_PLACES) add(name, { kind: 'blocker' });
 
   // People who hold a national office, when the board's list is at hand: the
-  // full name for every office, and for a head of state or government the
-  // family name too, unless it is a common one or two people share it.
+  // full name, and the family name too unless it is a common one or two
+  // people on the list share it. A head of state or government is known by a
+  // shorter family name than a minister is.
   const family = new Map();
   for (const person of people) {
     if (!person?.name || !known(person.country)) continue;
@@ -155,13 +156,13 @@ export function buildLexicon({
       iso3: person.country,
       place: person.name,
     });
-    if (person.role && !HEAD_ROLES.has(person.role)) continue;
     const parts = person.name.trim().split(/\s+/);
     if (parts.length < 2) continue;
     // "el-Sisi" is written "Sisi" in a headline.
     const last = parts.at(-1).replace(/^(?:al|el|ul|bin|ben)-/i, '');
     const key = normalizePlaceName(last);
-    if (last.length < 4 || COMMON_FAMILY_NAMES.has(key)) continue;
+    const shortest = !person.role || HEAD_ROLES.has(person.role) ? 4 : 5;
+    if (last.length < shortest || COMMON_FAMILY_NAMES.has(key)) continue;
     family.set(key, family.has(key) ? null : { last, person });
   }
   for (const [key, value] of family)
@@ -181,6 +182,10 @@ export function buildLexicon({
     ]),
   );
 
+  const homeDesks = new Map(
+    Object.entries(words.homeDesks || {}).filter(([, iso3]) => known(iso3)),
+  );
+
   return {
     entries,
     han,
@@ -188,6 +193,7 @@ export function buildLexicon({
     confirm: keyed(words.confirm),
     personLike: keyed(words.personLike),
     georgia,
+    homeDesks,
   };
 }
 

@@ -5,7 +5,9 @@
  *   node scripts/score-country-sorter.mjs --headlines <file> --labels-a <file> --labels-b <file>
  *        [--people <file>] [--details <file>]
  *
- * headlines: a JSON array of {id, title, snippet?}. The app's own saved file
+ * headlines: a JSON array of {id, title, snippet?, sourceId?}. `sourceId` is
+ *   the app's id of the outlet (`outlet` is read as the same thing). The
+ *   app's own saved file
  *   (%LOCALAPPDATA%\GlobalEyeView\data\cache\news\world.json) also works: its
  *   `items` are read.
  * labels: a JSON array of {id, keep, countries: [codes]} per labeller, made by
@@ -169,7 +171,7 @@ async function main() {
     headlines,
     readJson(fileA),
     readJson(fileB),
-    (item) => sorter.sort(item),
+    (item) => sorter.sort({ ...item, sourceId: item.sourceId || item.outlet }),
   );
   const { counts, marks, passed } = result;
   console.log(

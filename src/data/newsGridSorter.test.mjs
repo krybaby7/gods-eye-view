@@ -235,6 +235,7 @@ test('office holders stand for their country when the board lists them', () => {
     { name: 'Ana Example', role: 'head-of-state', country: 'PER' },
     { name: 'Tomas Singh', role: 'head-of-government', country: 'FJI' },
     { name: 'Lena Sample', role: 'foreign-minister', country: 'CHL' },
+    { name: 'Otto Rolf', role: 'defence-minister', country: 'DNK' },
   ];
   const withPeople = createSorter(
     buildLexicon({ cells, gazetteer, words, outlets, people }),
@@ -253,9 +254,69 @@ test('office holders stand for their country when the board lists them', () => {
   assert.deepEqual(codes('Then Example Morales spoke'), []);
   // A common family name never stands for one office holder.
   assert.deepEqual(codes('Singh opens the summit'), []);
-  // A minister counts by full name only.
+  // A minister is known by full name, and by a family name of five letters or more.
   assert.deepEqual(codes('Lena Sample lands for talks'), ['CHL']);
-  assert.deepEqual(codes('Critics reject the Sample plan'), []);
+  assert.deepEqual(codes('Critics reject the Sample plan'), ['CHL']);
+  assert.deepEqual(codes('Then Rolf spoke'), []);
   // Without the list, the same headline lands nowhere.
   assert.deepEqual(main('Ana Example signs the decree'), []);
+});
+
+test('a home desk headline that names nothing is placed on the home country', () => {
+  const title = 'Legislators ask the government to act on the drought';
+  const placed = sorter.sort({ title, sourceId: 'thehindu' });
+  assert.deepEqual(
+    placed.cells.map(({ iso3, role, via }) => [iso3, role, via]),
+    [['IND', 'main', 'outlet']],
+  );
+  assert.equal(placed.scope, 'inside');
+  // No outlet, an outlet that is not a home desk, or an unknown one: nowhere.
+  assert.deepEqual(sorter.sort({ title }).cells, []);
+  assert.deepEqual(sorter.sort({ title, sourceId: 'reuters' }).cells, []);
+  assert.deepEqual(
+    sorter.sort({ title, sourceId: 'no-such-outlet' }).cells,
+    [],
+  );
+  // Words in the headline always come first.
+  assert.deepEqual(
+    sorter
+      .sort({ title: 'Nepal closes two border posts', sourceId: 'thehindu' })
+      .cells.map((cell) => cell.iso3),
+    ['NPL'],
+  );
+  // A headline about a group or a sea is not home news.
+  assert.deepEqual(
+    sorter.sort({ title: 'NATO meets on Monday', sourceId: 'nprpolitics' })
+      .cells,
+    [],
+  );
+  // An American desk settles a bare Georgia.
+  assert.deepEqual(
+    sorter
+      .sort({
+        title: 'Georgia reports record harvest',
+        sourceId: 'nprpolitics',
+      })
+      .cells.map(({ iso3, via }) => [iso3, via]),
+    [['USA', 'place']],
+  );
+});
+
+test('every home desk is an outlet on the list and a cell on the board', () => {
+  const ids = new Set(outlets.map((outlet) => outlet.id));
+  const desks = Object.entries(words.homeDesks);
+  assert.ok(desks.length > 10);
+  for (const [sourceId, iso3] of desks) {
+    assert.ok(ids.has(sourceId), `${sourceId} is on the outlet list`);
+    assert.ok(cells.byCode.has(iso3), `${iso3} is a cell`);
+  }
+  assert.equal(lexicon.homeDesks.size, desks.length);
+});
+
+test('a lake and a comparison do not put news on a country', () => {
+  assert.deepEqual(main('Towns sue over the renaming of Lake Ontario'), []);
+  assert.deepEqual(
+    main("Greenland feared a raid like Venezuela's last winter"),
+    ['GRL'],
+  );
 });

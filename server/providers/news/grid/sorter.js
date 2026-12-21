@@ -6,8 +6,10 @@ import { normalizePlaceName } from '../geocode.js';
  * under it.
  *
  * A country is **main** when the headline itself names it, its adjective, a
- * seat of its government, or a place inside it. It is **mentioned** when
- * only the short text does. A sorting says where a headline belongs, never
+ * seat of its government, or a place inside it. A headline that names nothing
+ * and comes from one country's home desk is placed on that country, and says
+ * so (`via: 'outlet'`). A country is **mentioned** when only the short text
+ * names it. A sorting says where a headline belongs, never
  * whether it is true.
  *
  * What code cannot see is whether a named country is a main party or a
@@ -15,7 +17,7 @@ import { normalizePlaceName } from '../geocode.js';
  * brand, "London-based". The rest is what the sorter test measures.
  */
 
-export const SORTER_VERSION = 1;
+export const SORTER_VERSION = 2;
 
 const TOKEN = /[\p{L}\p{M}\p{N}]+(?:['’ʼ][\p{L}\p{M}]+)*/gu;
 const POSSESSIVE = /['’ʼ]s$/i;
@@ -206,6 +208,15 @@ export function createSorter(lexicon, { outletKeys = new Set() } = {}) {
       if (LABEL_SUFFIX.test(match.after)) continue;
       // "US$360k": a currency, not a country.
       if (/^\.?\$/.test(match.after)) continue;
+      const before = tokens[match.from - 1];
+      const directlyBefore =
+        before && text.slice(before.end, match.tokens[0]?.start) === ' '
+          ? before.raw
+          : '';
+      // "Lake Ontario": the lake, not the province it is named after.
+      if (directlyBefore === 'lake' && before.cap) continue;
+      // "like Venezuela's Maduro": a comparison, not a party to the news.
+      if (directlyBefore === 'like' || directlyBefore === 'unlike') continue;
       if (entry.kind === 'group') {
         groups.add(entry.group);
         continue;
@@ -298,12 +309,27 @@ export function createSorter(lexicon, { outletKeys = new Set() } = {}) {
 
   /**
    * Sort one headline.
-   * @param {{title?: string, snippet?: string}} item
+   * @param {{title?: string, snippet?: string, sourceId?: string}} item
    * @returns {{v: number, cells: Array<{iso3: string, role: 'main'|'mentioned', via: string, hit: string}>, groups: string[], places: string[], scope: 'none'|'inside'|'between', unplaced?: string[]}}
    */
   function sort(item) {
     const title = stripOutlet(item?.title, outletKeys);
     const main = read(title);
+    // A home desk's headline that names nothing is home news. The same desk
+    // settles a bare Georgia when the desk is American or Georgian.
+    const home = lexicon.homeDesks?.get(item?.sourceId);
+    if (home && title && !main.cells.size) {
+      const georgiaOnly = main.unplaced.length > 0;
+      if (georgiaOnly && (home === 'USA' || home === 'GEO')) {
+        main.cells.set(home, {
+          via: home === 'USA' ? 'place' : 'name',
+          hit: 'Georgia',
+        });
+        main.unplaced.length = 0;
+      } else if (!georgiaOnly && !main.groups.size && !main.places.size) {
+        main.cells.set(home, { via: 'outlet', hit: String(item.sourceId) });
+      }
+    }
     const cells = [...main.cells].map(([iso3, found]) => ({
       iso3,
       role: 'main',
