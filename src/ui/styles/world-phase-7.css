@@ -1,0 +1,42 @@
+.world-news-modes {
+  margin-block-end: 0.6rem;
+}
+.world-news-body > * + *,
+.world-news-body section > * + * {
+  margin-block-start: 0.55rem;
+}
+.world-news-body section + section {
+  margin-block-start: 0.95rem;
+}
+.world-news ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.world-news li + li {
+  margin-block-start: 0.5rem;
+}
+.world-news-title,
+.world-news-tie-name {
+  display: block;
+  color: var(--text-1);
+  font: var(--type-body);
+  overflow-wrap: anywhere;
+}
+a.world-news-title {
+  color: var(--link);
+}
+.world-news-item .world-detail,
+.world-news-tie .world-detail {
+  display: block;
+  margin: 0;
+}
+.world-news-fold summary {
+  color: var(--text-1);
+  font: var(--type-control);
+  cursor: pointer;
+}
+.world-news-fold ul {
+  margin-block: 0.4rem;
+  padding-inline-start: 0.9rem;
+}

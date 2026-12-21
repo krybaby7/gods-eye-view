@@ -47,5 +47,10 @@ export async function loadGridSorter({
     cells,
     lexicon,
     sorter: createSorter(lexicon, { outletKeys, homeDesks }),
+    outletNames: new Map(
+      outlets
+        .filter((outlet) => outlet?.id && outlet?.name)
+        .map((outlet) => [outlet.id, outlet.name]),
+    ),
   };
 }

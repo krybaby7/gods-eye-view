@@ -246,6 +246,7 @@ export function createGrid({
     title: line.title,
     url: line.url,
     sourceId: line.src,
+    source: state.outletNames.get(line.src) || line.src,
     perspective: line.per,
     publishedAt: line.pub,
     list: line.list,

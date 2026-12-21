@@ -2509,7 +2509,10 @@
       "src/layers/world/phase-6.js",
       "src/layers/world/events.js",
       "src/ui/worldLiveFlagPanel.js",
-      "src/ui/styles/world-phase-6.css"
+      "src/ui/styles/world-phase-6.css",
+      "src/layers/world/phase-7.js",
+      "src/ui/worldNewsTab.js",
+      "src/ui/styles/world-phase-7.css"
     ],
     "external": [
       "hls.js",
@@ -3085,7 +3088,10 @@
       "src/layers/world/phase-6.js",
       "src/layers/world/events.js",
       "src/ui/worldLiveFlagPanel.js",
-      "src/ui/styles/world-phase-6.css"
+      "src/ui/styles/world-phase-6.css",
+      "src/layers/world/phase-7.js",
+      "src/ui/worldNewsTab.js",
+      "src/ui/styles/world-phase-7.css"
     ],
     "external": [
       "hls.js",

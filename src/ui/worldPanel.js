@@ -12,8 +12,9 @@ import { renderScoreWords } from './worldScoreWords.js';
 // The country sheet's tabs in the approved order (roadmap Appendix D): the
 // frame shows the first four and puts the rest under More. Condition and
 // Strength list the sheet's own rows; every other tab shows only once a phase
-// supplies what renders it, so Stakes stays out until it is built, as News
-// does (decision 32: a control with nothing behind it is not shown). A phase
+// supplies what renders it, so Stakes stays out until it is built (decision
+// 32: a control with nothing behind it is not shown). News sits where the
+// approved look put it, between People and Stakes. A phase
 // supplies a listed tab's content but not its place; a tab only a phase knows
 // (Leverage) keeps the order the phase gives it.
 const baseTabs = [
@@ -24,6 +25,7 @@ const baseTabs = [
   ['exposure', 'Exposure'],
   ['assets', 'Assets'],
   ['people', 'People'],
+  ['news', 'News'],
   ['stakes', 'Stakes'],
 ];
 const phases = (key) => worldPhases.flatMap((phase) => phase[key] ?? []);
