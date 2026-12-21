@@ -13,12 +13,14 @@ import { createSorter } from './sorter.js';
  * ships: the World Board's country records, the World list's place list, the
  * outlet directory and the hand-written word lists. No network.
  *
- * @param {{root?: string, people?: Array<{name: string, role?: string, country: string}>}} [options]
+ * @param {{root?: string, people?: Array<{name: string, role?: string, country: string}>, homeDesks?: boolean}} [options]
  *   `people` is the board's list of office holders, when one is at hand.
+ *   `homeDesks: false` switches off placing a headline by its outlet.
  */
 export async function loadGridSorter({
   root = defaultSourceRoot,
   people = [],
+  homeDesks = true,
 } = {}) {
   const newsDir = path.join(root, 'public', 'news');
   const read = async (...parts) =>
@@ -41,5 +43,9 @@ export async function loadGridSorter({
   const outletKeys = new Set(
     outlets.map((outlet) => normalizePlaceName(outlet?.name)).filter(Boolean),
   );
-  return { cells, lexicon, sorter: createSorter(lexicon, { outletKeys }) };
+  return {
+    cells,
+    lexicon,
+    sorter: createSorter(lexicon, { outletKeys, homeDesks }),
+  };
 }

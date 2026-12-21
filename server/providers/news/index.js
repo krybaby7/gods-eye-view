@@ -17,6 +17,7 @@ import { applyActorUpdates, effectiveActors } from './digest/actors.js';
 import { mergeDigest, storyByItem, unassignedItems } from './digest/stories.js';
 import { assignHotspots } from './hotspots.js';
 import { createFilingRunner, filingSettings } from './filing/index.js';
+import { createGrid } from './grid/index.js';
 import { newsCoverage } from '../../../src/layers/news/coverage.js';
 import {
   createDigestStore,
@@ -60,6 +61,12 @@ import {
  *   POST /api/news/brief?theater=  → Retry brief; 409 nothing to retry or
  *                                   in flight, 429 over budget, 503 no_key
  *   GET  /api/news/status         → per-theater collection health
+ *   GET  /api/news/grid           → the country grid: where the news landed,
+ *                                   and the two modes side by side
+ *        ?mode=everything|heavy &days=1..30 &share=0..1 &floor= &kinds=a,b
+ *   GET  /api/news/grid/cell?iso3=   → one country: its news and its ties
+ *   GET  /api/news/grid/pair?a=&b=   → two countries: ties and shared news
+ *   GET  /api/news/grid/status       → what the grid holds; no headlines
  */
 
 export const DEFAULT_NEWS_THEATER = 'iran-israel-us';
@@ -110,6 +117,32 @@ export function createNewsService(options = {}) {
   let theaterList = null;
   let stopped = false;
   let runSerial = 0;
+
+  // The country grid sorts every collected headline onto its countries and
+  // keeps the forward record. It uses no key and makes no request.
+  const grid = createGrid({ root, cacheDir, env, now, log });
+  let gridFailure = null;
+  const gridReady = () =>
+    grid.ready().then(
+      () => true,
+      (error) => {
+        gridFailure = String(error?.message || error);
+        console.warn('[news] country grid unavailable:', gridFailure);
+        return false;
+      },
+    );
+  /** Sort a list's new headlines onto the grid. Never throws. */
+  function sortOntoGrid(ctx) {
+    try {
+      const outcome = grid.sortStore({
+        theaterId: ctx.theaterId,
+        store: ctx.store,
+      });
+      if (outcome.sorted) void ctx.store.save();
+    } catch (error) {
+      console.warn('[news] country grid:', error?.message || error);
+    }
+  }
 
   const agent = newsDigestAgent(env);
   const claude =
@@ -214,6 +247,7 @@ export function createNewsService(options = {}) {
       timers,
       onUpdate: (outcome) => {
         ctx.healthRevision++;
+        if (outcome?.added > 0) sortOntoGrid(ctx);
         // Collect mode: file new headlines, detached; never awaited here.
         if (
           outcome?.added > 0 &&
@@ -233,8 +267,12 @@ export function createNewsService(options = {}) {
       log,
       onChange: () => {
         ctx.healthRevision++;
+        // The filer's answers are added to the record beside the landing.
+        sortOntoGrid(ctx);
       },
     });
+    // Headlines kept from an earlier run are sorted before the list is used.
+    if (await gridReady()) sortOntoGrid(ctx);
     readyContexts.add(ctx);
     return ctx;
   }
@@ -1001,6 +1039,34 @@ export function createNewsService(options = {}) {
       };
     },
 
+    /**
+     * Read the country grid: `overview`, `cell`, `pair` or `status`. Every
+     * list kept on disk is sorted first; nothing is fetched, so reading the
+     * grid never starts a collection.
+     * @param {'overview'|'cell'|'pair'|'status'} what
+     * @param {Record<string, string>} [query]
+     * @returns {Promise<{status: number, body: object}>}
+     */
+    async grid(what, query = {}) {
+      if (!(await gridReady()))
+        return {
+          status: 503,
+          body: { error: 'grid_unavailable', reason: gridFailure },
+        };
+      for (const { id } of await listTheaters()) await context(id);
+      const body =
+        what === 'status'
+          ? await grid.status()
+          : what === 'cell'
+            ? await grid.cell(query.iso3, query)
+            : what === 'pair'
+              ? await grid.pair(query.a, query.b, query)
+              : await grid.overview(query);
+      return body
+        ? { status: 200, body }
+        : { status: 404, body: { error: 'unknown_country' } };
+    },
+
     /** Stop every collector timer (server close). */
     async stop() {
       stopped = true;
@@ -1009,6 +1075,7 @@ export function createNewsService(options = {}) {
         const ctx = await pending.catch(() => null);
         ctx?.collector.stop();
       }
+      await grid.idle();
     },
 
     /** Resolves when no filing batch is running for the theater (tests). */
@@ -1076,6 +1143,16 @@ export function newsProxy(options = {}) {
             res.removeListener?.('close', onClose);
           }
           return undefined;
+        }
+        const gridRoute = /^\/grid(?:\/(cell|pair|status))?$/.exec(subPath);
+        if (gridRoute) {
+          if (req.method !== 'GET')
+            return sendJson(res, 405, { error: 'method_not_allowed' });
+          const { status, body } = await service.grid(
+            gridRoute[1] || 'overview',
+            Object.fromEntries(url.searchParams),
+          );
+          return sendJson(res, status, body);
         }
         if (subPath === '/') {
           if (req.method !== 'GET')

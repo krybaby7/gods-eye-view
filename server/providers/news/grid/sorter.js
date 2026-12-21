@@ -176,9 +176,14 @@ function cueFound(text, cues) {
 
 /**
  * @param {ReturnType<import('./lexicon.js').buildLexicon>} lexicon
- * @param {{outletKeys?: Set<string>}} [options]
+ * @param {{outletKeys?: Set<string>, homeDesks?: boolean}} [options]
+ *   `homeDesks: false` switches off placing a headline by its outlet's home
+ *   desk; words in the headline are then the only way onto a cell.
  */
-export function createSorter(lexicon, { outletKeys = new Set() } = {}) {
+export function createSorter(
+  lexicon,
+  { outletKeys = new Set(), homeDesks = true } = {},
+) {
   /**
    * The findings of one text.
    * @returns {{cells: Map<string, {via: string, hit: string}>, groups: Set<string>, places: Set<string>, unplaced: string[]}}
@@ -317,7 +322,7 @@ export function createSorter(lexicon, { outletKeys = new Set() } = {}) {
     const main = read(title);
     // A home desk's headline that names nothing is home news. The same desk
     // settles a bare Georgia when the desk is American or Georgian.
-    const home = lexicon.homeDesks?.get(item?.sourceId);
+    const home = homeDesks ? lexicon.homeDesks?.get(item?.sourceId) : undefined;
     if (home && title && !main.cells.size) {
       const georgiaOnly = main.unplaced.length > 0;
       if (georgiaOnly && (home === 'USA' || home === 'GEO')) {

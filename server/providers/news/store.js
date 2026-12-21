@@ -340,6 +340,17 @@ export function createNewsItemStore({
       revision++;
     },
 
+    /**
+     * Record where the country grid placed an item; it is saved with the
+     * item. Sorting changes no other field.
+     */
+    setGrid(id, grid) {
+      const item = items.get(id);
+      if (!item) return;
+      item.grid = grid;
+      revision++;
+    },
+
     /** Count one filer request for an item (at most three in all). */
     noteFilingAttempt(id) {
       const item = items.get(id);
