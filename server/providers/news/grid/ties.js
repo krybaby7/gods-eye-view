@@ -425,12 +425,15 @@ export function buildTies({
   function addSupply(model, fixedKind, origin) {
     const rows = list(model?.rows);
     if (!rows.length) return;
-    const totals = new Map();
     const volume = (row) => Number(row?.volume?.value) || 0;
-    for (const row of rows) {
-      const key = `${row.dependent}/${row.item}`;
-      totals.set(key, (totals.get(key) || 0) + volume(row));
-    }
+    // A table may carry each buyer's total itself (it then also counts the
+    // small suppliers it leaves out); otherwise the rows are added up.
+    const totals = new Map(Object.entries(model.totals || {}));
+    if (!totals.size)
+      for (const row of rows) {
+        const key = `${row.dependent}/${row.item}`;
+        totals.set(key, (totals.get(key) || 0) + volume(row));
+      }
     for (const row of rows) {
       const { provider, dependent, item } = row;
       if (!isCell(provider) || !isCell(dependent) || provider === dependent)
@@ -438,8 +441,8 @@ export function buildTies({
       const kind =
         fixedKind ||
         (row.family === 'fertiliser' ? 'fertiliser_supply' : 'food_supply');
-      const total = totals.get(`${dependent}/${item}`) || 0;
-      const share = total > 0 ? volume(row) / total : 0;
+      const total = Number(totals.get(`${dependent}/${item}`)) || 0;
+      const share = total > 0 ? Math.min(1, volume(row) / total) : 0;
       if (!(share > 0)) continue;
       const percent =
         share >= 0.995
