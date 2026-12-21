@@ -3,7 +3,7 @@
  * Score the country sorter against two labellers.
  *
  *   node scripts/score-country-sorter.mjs --headlines <file> --labels-a <file> --labels-b <file>
- *        [--people <file>] [--details <file>]
+ *        [--people <file>] [--details <file>] [--no-home-desks]
  *
  * headlines: a JSON array of {id, title, snippet?, sourceId?}. `sourceId` is
  *   the app's id of the outlet (`outlet` is read as the same thing). The
@@ -158,7 +158,7 @@ async function main() {
   const fileB = argument('labels-b');
   if (!headlinesFile || !fileA || !fileB) {
     console.error(
-      'usage: node scripts/score-country-sorter.mjs --headlines <file> --labels-a <file> --labels-b <file> [--people <file>] [--details <file>]',
+      'usage: node scripts/score-country-sorter.mjs --headlines <file> --labels-a <file> --labels-b <file> [--people <file>] [--details <file>] [--no-home-desks]',
     );
     process.exit(2);
   }
@@ -166,7 +166,10 @@ async function main() {
   const headlines = Array.isArray(raw) ? raw : Object.values(raw.items || {});
   const peopleFile = argument('people');
   const people = peopleFile ? readJson(peopleFile) : [];
-  const { sorter } = await loadGridSorter({ people });
+  // --no-home-desks scores the sorter with its outlet rule switched off, so
+  // both numbers can be reported side by side.
+  const homeDesks = !process.argv.includes('--no-home-desks');
+  const { sorter } = await loadGridSorter({ people, homeDesks });
   const result = scoreSorter(
     headlines,
     readJson(fileA),
@@ -181,7 +184,7 @@ async function main() {
     `Of those kept by both, they disagree on the countries of ${counts.countriesDisagreed}. Scored: ${counts.scored}.`,
   );
   console.log(
-    `Leaders' names: ${people.length ? `${people.length} office holders supplied` : 'none supplied'}.`,
+    `Leaders' names: ${people.length ? `${people.length} office holders supplied` : 'none supplied'}. Outlet rule: ${homeDesks ? 'on' : 'off'}.`,
   );
   const line = (mark, text, part, whole) =>
     console.log(

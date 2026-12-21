@@ -639,6 +639,8 @@ usual vantage point, not any one article.
 | `NEWS_FILER_MODEL` | `jev-1.14.0` | The Jev model. |
 | `NEWS_FILER_DAILY_BUDGET_USD` | `0.25` | Filing spend cap per local calendar day. |
 | `GEV_CONNECT_ATTEMPT_TIMEOUT_MS` | `2500` | How long the local server gives each connection attempt (Node's default is 250 ms, which fails working hosts on slow mobile links). |
+| `GRID_HOME_DESKS` | on | `off` stops the [country grid](#country-grid) from placing a headline that names no country on its outlet's home country. |
+| `GRID_RECORD_DAYS` | unset | Days of the country grid's record to keep. Unset keeps everything. |
 
 Sources live in `public/news/sources.json`. The theater lives in
 `public/news/theaters/<id>.json`: a short scope note (`brief`; it names the
@@ -681,6 +683,10 @@ whom is never written into the actor list.
   for budget. When Perplexity is selected, 429 means the budget cannot cover it. See
   [Situation Brief](#situation-brief).
 - `GET /api/news/status`: selected provider, Claude readiness or Perplexity key status, filing readiness, and collection health per theater.
+- `GET /api/news/grid`, `/grid/cell?iso3=<code>`, `/grid/pair?a=<code>&b=<code>`
+  and `/grid/status`: the [country grid](#country-grid). They read what is
+  already collected and start no collection. `mode=heavy` shows heavy ties
+  only, `days=<n>` sets the window (7 by default, 30 at most).
 
 ## Code
 
@@ -704,6 +710,8 @@ whom is never written into the actor list.
 | Situation Brief section        | `src/ui/situationBrief.js`, `situationBriefModel.js`                         |
 | Fixture QA                     | `npm run qa:news:fixtures` (`scripts/qa-news.mjs`)                           |
 | World gazetteer (by hand)      | `scripts/build-world-gazetteer.mjs`                                          |
+| Country grid                   | `server/providers/news/grid/`, `public/news/grid/lexicon.json`               |
+| Country grid on the sheet      | `src/ui/worldNewsTab.js`, `src/layers/world/phase-7.js`                      |
 
 ## World theater
 
@@ -769,6 +777,44 @@ labels, the Situation panel) except the Brief, which is off for it.
   longitude, so the view faces the side of the globe that holds most of
   them. The flight's radius is capped, so it never zooms out past a
   hemisphere.
+
+## Country grid
+
+An experiment built on 2026-12-21 from
+`docs/superpowers/specs/2026-12-21-country-grid-direction.md`. Its plan,
+the choices made for it and its test results are in
+`docs/superpowers/plans/2026-12-21-country-grid-plan.md`.
+
+The grid has one cell per World Board record (256). Every collected headline
+is sorted onto the countries it is about, in code, with no key and no
+request:
+
+- The sorter (`grid/sorter.js`) reads the headline against the World place
+  list, the board's country names, and the hand-written word lists in
+  `public/news/grid/lexicon.json` (adjectives, seats of government, regions,
+  groups, phrases that only look like a country, and the outlets that report
+  on their own country). A country named in the headline is **main**; one
+  named only in the text under it is **mentioned**.
+- A headline with two to four main countries also lands on each pair of
+  them. One that names a group such as NATO lands on the group, never on its
+  members.
+- Ties come from one table (`grid/ties.js`) built from the curated files in
+  `public/world/curated/`, the energy model, the food and fertiliser table
+  when it has been built, and the saved World Board when one is present.
+  Two countries that only share headlines are shown as that, never as a tie.
+- Two modes: everything, or heavy ties only (`grid/modes.js`). Heavy is a
+  filter; nothing is thrown away.
+- The record (`grid/record.js`) is one file a day in
+  `<news cache>/grid/record/`, one line per sorted headline with where it
+  landed. It outlives the 72-hour item store. It is never committed.
+
+The country sheet shows it on the **News** tab: the headlines about the
+country, the countries it is in the news with, and its ties with the news on
+each, with a switch for the two modes.
+
+Tools: `scripts/score-country-sorter.mjs` scores the sorter against two sets
+of labels; `scripts/build-world-supply-model.mjs` builds the food and
+fertiliser table from the trade file the energy model uses.
 
 ## Known limits (Phase 1)
 

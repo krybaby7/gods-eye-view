@@ -4,6 +4,10 @@ Date: 2026-12-21. Status: written by Claude at the start of an unattended build.
 gone to bed. Nothing in sections 2 and 3 is the owner's decision. Each line there is Claude's
 reading, chosen so the build could go ahead, and each says how to change it.
 
+Sections 1 to 4 stand as they were committed before any result existed. Added at the end of the
+build: section 2.1 (where the build departed from the first readings), section 5 (results) and
+section 6 (the text for the roadmap).
+
 The direction is `docs/superpowers/specs/2026-12-21-country-grid-direction.md` (copied onto this
 branch unchanged from `claude/focused-sagan-gei9sr`). This plan follows it.
 
@@ -51,6 +55,35 @@ recommended, with its reason, its cost and what would change it.
 | 16  | Goods that make supply ties (6.6)     | Energy as it exists. For food and fertiliser a builder is written, for wheat, maize, rice, soybeans, vegetable oils, sugar and the three fertiliser kinds. The table itself is not built tonight.                                                                                                             | The trade file is on the owner's PC and cannot be reached. The table shows who supplies a country's imports. It does not show how much of what a country eats is imported, which needs production figures. | Run the builder on the PC. For the second figure, add FAO food balances.                                        |
 | 17  | Stories that Claude writes (6.11)     | Unchanged. Stories and the Brief still come from Refresh only.                                                                                                                                                                                                                                                | Decision 4.                                                                                                                                                                                                | A later piece.                                                                                                  |
 | 18  | How the globe shows it (6.10)         | The smallest honest view on surfaces that exist, as a stand-in for the owner's own design.                                                                                                                                                                                                                    | The note leaves this undesigned on purpose. Without any view the owner could not judge the engine.                                                                                                         | The owner's design.                                                                                             |
+
+### 2.1 Where the build departed from these readings
+
+The table above is left as it was first committed. Six readings changed while building. Each is
+still Claude's reading, to confirm.
+
+- **Premise 1 and 5: a headline can now land by its outlet.** The first scoring showed that
+  almost every headline the sorter missed was home news that names no country ("Senate passes the
+  budget" in a Nigerian paper). Added: when a headline names no country, group or place at all,
+  and comes from one of 33 outlets on the app's list that report on their own country, it lands
+  on that country. The landing is marked as coming from the outlet, not from the words. The 33
+  are a hand-written list (`homeDesks` in `public/news/grid/lexicon.json`). Cost: a home paper's
+  story about nothing in particular (a science piece, a recipe) lands on its country wrongly.
+  This goes against the first reading "never on the outlet's country", so it is the one to look
+  at first. To switch it off: start the app with `GRID_HOME_DESKS=off`. Section 5 gives the
+  scores both ways.
+- **Premise 2: office holders.** When the board saved on the PC is present, the names of five
+  kinds of office holder it lists (head of state, head of government, foreign minister, defence
+  minister, vice-president) count as naming their country, by full name or by family name.
+  Without a saved board no person's name is used.
+- **Premise 7: a region shared by several countries** (as the place list has them) lands on the
+  countries the place list names for it, marked as shared.
+- **Premise 10: a third setting for heavy.** A supply tie is heavy only if the buyer also imports
+  at least 10,000 tonnes of that good a year. Without it, all of a trivial amount counted as
+  heavy. It is a setting on the request, like the 20%.
+- **Premise 16: a fourth kind of fertiliser** was added to the builder: mixed fertiliser
+  (customs heading 3105), next to nitrogen, phosphate and potash.
+- **Premise 18: the view is a News tab on the country sheet.** The approved look (roadmap
+  Appendix D) already lists a News tab between People and Stakes, under More. The build fills it.
 
 ## 3. The pieces, in order
 
@@ -136,4 +169,27 @@ Empty when this plan was first committed. Filled in after the build.
 
 ## 6. For the roadmap, section 5
 
-Empty when this plan was first committed. Filled in after the build.
+The roadmap lives on branch `claude/gods-eye-view-refinement-6hykqb`, and this session may push
+only to its own branch. So the decision is written here, in the roadmap's own style, to be copied
+across. Only one thing was decided by the owner on 21 December after the direction note. The rest
+is Claude's reading and is listed as such.
+
+> 45. **Build the country grid as an experiment, overnight and unattended.** On 21 December the
+>     owner agreed the country-grid direction (`docs/superpowers/specs/2026-12-21-country-grid-direction.md`).
+>     Asked to settle its open premises before a plan, the owner said: “No, the thing is, the
+>     project is not online. We're still brainstorming different ways to reach our main goal. And
+>     so I'm going to bed. I want you to build the idea that we wrote as the last note on GitHub.
+>     And I want you to do it as a goal, autonomously, because I'm going to go to bed. And you can
+>     do everything with Fable if it's easier.” This replaced “nothing is built before I approve
+>     the plan” for that build only. Every other rule stood, so nothing that costs the owner was
+>     used: no paid key, no Claude run in the app, no mobile data.
+>
+>     The owner decided none of the note's open premises. Claude set each one so the build could
+>     go ahead, and wrote them down as readings to confirm
+>     (`docs/superpowers/plans/2026-12-21-country-grid-plan.md`, sections 2 and 2.1). The build
+>     is on branch `claude/friendly-carson-0kunff`. It is not merged and not installed. Whether
+>     the idea stands is the owner's call after seeing it.
+
+Not for the roadmap until the owner has said so, each a reading of Claude's: every row of
+section 2, the six changes of section 2.1, the pass marks of section 4, and what counts as a
+heavy tie.
