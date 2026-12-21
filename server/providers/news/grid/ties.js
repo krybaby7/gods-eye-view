@@ -458,7 +458,7 @@ export function buildTies({
         to: dependent,
         directed: true,
         detail:
-          `${nameOf(provider)} supplied ${percent}${percent === 'all' ? '' : ' of'} ${nameOf(dependent)}'s imported ${item} in ${row.period || model.period}. ${text(model.label)}`.trim(),
+          `${nameOf(provider)} supplied ${percent}${percent === 'all' ? '' : ' of'} ${nameOf(dependent)}'s imported ${item === 'lng' ? 'LNG' : item} in ${row.period || model.period}. ${text(model.label)}`.trim(),
         sources: [text(model.version) || origin],
         basis: text(model.mode) || 'modelled',
         reviewed: false,

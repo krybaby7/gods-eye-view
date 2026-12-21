@@ -194,10 +194,10 @@ function content(document, answer, name) {
     ),
   );
 
-  // 3. Its ties, with the news on each.
+  // 3. Its ties: those with news in full, the quiet ones folded away.
   const ties = answer.ties ?? [];
   const onFile = answer.tieCounts?.everything ?? ties.length;
-  const tieRows = ties.slice(0, SHOWN_TIES).map((tie) => {
+  const tieRow = (tie) => {
     const row = el('li', 'world-news-tie');
     row.dataset.worldNewsTie = tie.id;
     const other = tie.group ?? tie.withName;
@@ -214,9 +214,33 @@ function content(document, answer, name) {
         ),
       );
     return row;
-  });
-  const tieList = el('ul');
-  tieList.append(...tieRows);
+  };
+  const tieList = (rows) => {
+    const list = el('ul');
+    list.append(...rows.slice(0, SHOWN_TIES).map(tieRow));
+    return [
+      list,
+      ...(rows.length > SHOWN_TIES
+        ? [
+            note(
+              `Showing ${SHOWN_TIES} of ${rows.length}, the heavy ones first.`,
+            ),
+          ]
+        : []),
+    ];
+  };
+  const inTheNews = ties.filter((tie) => tie.news?.count);
+  const quiet = ties.filter((tie) => !tie.news?.count);
+  const quietFold = el('details', 'world-news-fold');
+  quietFold.dataset.worldNewsFold = 'quiet-ties';
+  quietFold.append(
+    el(
+      'summary',
+      '',
+      `${counted(quiet.length, 'tie')} with no headline in this time`,
+    ),
+    ...tieList(quiet),
+  );
   out.push(
     section(
       'Ties',
@@ -225,14 +249,8 @@ function content(document, answer, name) {
           ? `${counted(ties.length, 'heavy tie')} of ${onFile} on file.`
           : `${counted(onFile, 'tie')} on file.`,
       ),
-      ...(tieRows.length ? [tieList] : []),
-      ...(ties.length > SHOWN_TIES
-        ? [
-            note(
-              `Showing ${SHOWN_TIES} of ${ties.length}, those with the most news first.`,
-            ),
-          ]
-        : []),
+      ...(inTheNews.length ? tieList(inTheNews) : []),
+      ...(quiet.length ? [quietFold] : []),
     ),
   );
   return out;

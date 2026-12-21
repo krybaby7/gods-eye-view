@@ -155,6 +155,15 @@ test('lists the headlines, the countries in the news with it, and the ties', asy
   assert.ok(seen.includes('Rivalry · Ethiopia'));
   assert.ok(seen.includes('2 headlines on this tie'));
   assert.ok(seen.includes('Bloc membership · Arab League'));
+  // Ties with no news are folded away under one line that counts them.
+  assert.ok(seen.includes('2 ties with no headline in this time'));
+  const quiet = panel
+    .querySelectorAll('details')
+    .find((node) => node.dataset.worldNewsFold === 'quiet-ties');
+  assert.deepEqual(
+    quiet.querySelectorAll('.world-news-tie-name').map((n) => n.textContent),
+    ['Energy supply · Russia', 'Bloc membership · Arab League'],
+  );
   assert.ok(seen.includes('Draft, not yet reviewed'));
   // A headline opens its own page in a new tab; an address that is not a web
   // address is shown as words only.

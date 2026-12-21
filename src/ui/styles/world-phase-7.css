@@ -40,3 +40,6 @@ a.world-news-title {
   margin-block: 0.4rem;
   padding-inline-start: 0.9rem;
 }
+.world-news-fold > .world-detail {
+  margin-block: 0.4rem 0;
+}
