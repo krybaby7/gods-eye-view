@@ -457,6 +457,17 @@ is Claude's reading and is listed as such.
 >     (section 9.3 of the plan). It is built only after the owner approves section 9, and it is
 >     switched off as built, since each round is a Claude run in the app.
 
+> 49. **The model reader is approved as written, to be built in a new chat.** Asked on 22
+>     December “Shall I build it as written, with my three proposals, switched off until you
+>     turn it on at your PC?”, the owner said: “Yeah, you can provide me with a prompt. I'll take
+>     to a new chat with fresh context to build it as written.” So section 9 of
+>     `docs/superpowers/plans/2026-12-21-country-grid-plan.md` is approved, with its three
+>     points as proposed: a round at most once an hour and after each Refresh, capped at 30 a
+>     day; sorting gives way to a Refresh or a Search; the model reads only what Jev keeps, by
+>     headline and outlet name. Its pass marks stand as written and were not gone through one
+>     by one. It is built switched off. Turning it on, and the test on the PC, each need the
+>     owner's word, since both are Claude runs in the app.
+
 Two details of choice 2 were not in the sentence the owner confirmed, so they stay Claude's
 readings: a defence pact counts with alliances, and a supply tie is heavy only if the buyer also
 imports at least 10,000 tonnes of that good a year (section 2.1).
@@ -473,20 +484,21 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
 - **Read first:** this file, then `docs/superpowers/specs/2026-12-21-country-grid-direction.md`.
   The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
 - **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
-  grid is shown (decision 46), that the outlet rule stays on (decision 47), and the way a
-  model is added (decision 48).
-- **Chosen by the owner, not yet built:** Claude's smallest model added to read the countries,
-  on the owner's Claude plan, with Jev and the code sorter kept (decision 48). The trial behind
-  it is section 8. The piece is section 9.
-- **Open with the owner:** the four points of section 9.3, and the go-ahead to build section 9.
-  Every other reading of sections 2 and 2.1 is still Claude's.
+  grid is shown (decision 46), that the outlet rule stays on (decision 47), the way a model
+  is added (decision 48), and the piece that adds it (decision 49).
+- **Approved by the owner, not yet built:** Claude's smallest model added to read the
+  countries, on the owner's Claude plan, with Jev and the code sorter kept (decisions 48 and
+  49). The trial behind it is section 8. The piece is section 9, and it is the next thing to
+  build, in a new chat, exactly as written and switched off.
+- **Open with the owner:** nothing on section 9. Every other reading of sections 2 and 2.1 is
+  still Claude's.
 - **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The two ways to
   settle it are at the end of section 5.3. Both wait for the owner: one needs the PC, the other
   a paid key.
 - **Waiting for the PC,** which the owner cannot reach at present: looking at the collected
   headlines (copy `world.json` before opening the app), building the food and fertiliser table,
   installing the branch, and reading Codex's log.
-- **Still to copy across:** decisions 45 to 48 above into the roadmap on
+- **Still to copy across:** decisions 45 to 49 above into the roadmap on
   `claude/gods-eye-view-refinement-6hykqb`.
 - **The private look-inside page** is not linked here because it holds headlines. The owner has
   its link.
@@ -630,9 +642,9 @@ nothing has been built.
 
 ## 9. The next piece: a small model reads the countries
 
-Written on 2026-12-22 after the owner chose this way (decision 48). **Not built.** It is built
-only after the owner approves this section. Four points in section 9.3 are the owner's to
-settle. Until then they stand as Claude's proposals.
+Written on 2026-12-22 after the owner chose this way (decision 48). **Approved by the owner the
+same day, as written, to be built in a new chat (decision 49). Not built yet.** It is built
+switched off. Turning it on and the test on the PC each need the owner's word.
 
 ### 9.1 What changes for you
 
@@ -661,7 +673,8 @@ it still places a headline the moment it arrives. The model's reading is added l
    The rest wait for the next round.
 4. **What the model is given.** The labellers' rule for countries, word for word as tested, the
    list of 256 cells, and for each headline its id, its headline and the name of its outlet. No
-   link, no snippet, no keep question. It answers with a list of codes per headline.
+   link, no snippet, no keep question. It answers with a list of codes per headline. The tested
+   text is kept in `docs/superpowers/specs/2026-12-22-country-reader-instructions.md`.
 5. **How it is run.** The way the digest is run today: Claude Code on the PC, signed in to the
    owner's Claude plan, in restricted mode with no tools, the instructions in a private file and
    the answer held to a fixed shape. The model is Claude Code's `haiku` alias, set by
@@ -684,9 +697,11 @@ it still places a headline the moment it arrives. The model's reading is added l
     Code reported for it, how many rounds ran today, and the last failure in plain words. The
     News tab says up to when the model has read.
 
-### 9.3 Yours to settle
+### 9.3 What the owner settled
 
-Each has Claude's proposal and its cost. None is decided.
+Each was put to the owner as Claude's proposal with its cost. The owner approved the section as
+written, with the three proposals (decision 49). The other choices are kept here, since any of
+them can still be taken later.
 
 1. **How often a round runs.** Proposal: at most once an hour and after each Refresh, capped at
    30 a day. Cost: each round is a Claude run in the app, on your plan's allowance. Other
@@ -700,7 +715,8 @@ Each has Claude's proposal and its cost. None is decided.
    Cost: news Jev sets aside by mistake is never read by the model. Other choices: every
    headline, which is about a quarter more to read and is where the model was least steady; or
    the snippet as well, which was not tested.
-4. **The pass marks of section 9.5.** They are Claude's proposal, like those of section 4.
+4. **The pass marks of section 9.5.** They stand as written in the approved section. They were
+   not gone through with the owner one by one.
 
 ### 9.4 What it touches
 
@@ -714,6 +730,9 @@ Each has Claude's proposal and its cost. None is decided.
   the reader's status on `/api/news/grid/status`.
 - `src/ui/worldNewsTab.js` and its style file: the three marks and the "read up to" line.
 - `docs/WAR-MONITOR.md`, the boundary list, and unit tests for each of the above.
+- `scripts/score-country-sorter.mjs`: a way to score everything the grid shows, with marks S and
+  T, so the test of section 9.5 can be run on the PC. This line was added after the approval. It
+  changes nothing in the app.
 
 Size: medium to large, most of a working session. Building it costs the owner nothing. Nothing
 in the build calls Claude: the tests use a stand-in.
