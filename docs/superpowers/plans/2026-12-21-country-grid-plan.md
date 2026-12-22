@@ -428,6 +428,43 @@ is Claude's reading and is listed as such.
 >     is on branch `claude/friendly-carson-0kunff`. It is not merged and not installed. Whether
 >     the idea stands is the owner's call after seeing it.
 
-Not for the roadmap until the owner has said so, each a reading of Claude's: every row of
-section 2, the six changes of section 2.1, the pass marks of section 4, and what counts as a
-heavy tie.
+> 46. **Two of Claude's readings for the country grid are confirmed, one is open.** On 22
+>     December the owner read the report of the overnight build and said: “I looked at the
+>     choices you made for me, and I confirmed choice number 2 and 3, but I don't understand
+>     choice number 1.” Choice 2, as it was put to the owner: a tie is heavy when it is a war, an
+>     alliance, sanctions, a rivalry, a dispute or broken relations, or when one country supplies
+>     20% or more of another's imports of a good. Choice 3: the grid is shown on the News tab of
+>     the country sheet, under More, where the approved look already listed it. Choice 1, placing
+>     a headline that names no country on its outlet's home country, is not decided. The owner
+>     asked for it to be explained first.
+
+Two details of choice 2 were not in the sentence the owner confirmed, so they stay Claude's
+readings: a defence pact counts with alliances, and a supply tie is heavy only if the buyer also
+imports at least 10,000 tonnes of that good a year (section 2.1).
+
+Not for the roadmap until the owner has said so, each a reading of Claude's: the outlet rule
+(section 2.1, first point), every other row of section 2, the other changes of section 2.1, and
+the pass marks of section 4.
+
+## 7. Where things stand, for the next chat
+
+Written on 2026-12-22 so the work can be picked up in a new chat.
+
+- **Everything is on GitHub**, on branch `claude/friendly-carson-0kunff`. It is not merged, not
+  installed, and has no pull request. `main` is unchanged.
+- **Read first:** this file, then `docs/superpowers/specs/2026-12-21-country-grid-direction.md`.
+  The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
+- **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
+  grid is shown (decision 46).
+- **Open with the owner:** the outlet rule. It is on in the build and can be switched off with
+  `GRID_HOME_DESKS=off`. Every other reading of sections 2 and 2.1 is also still Claude's.
+- **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The two ways to
+  settle it are at the end of section 5.3. Both wait for the owner: one needs the PC, the other
+  a paid key.
+- **Waiting for the PC,** which the owner cannot reach at present: looking at the collected
+  headlines (copy `world.json` before opening the app), building the food and fertiliser table,
+  installing the branch, and reading Codex's log.
+- **Still to copy across:** decisions 45 and 46 above into the roadmap on
+  `claude/gods-eye-view-refinement-6hykqb`.
+- **The private look-inside page** is not linked here because it holds headlines. The owner has
+  its link.
