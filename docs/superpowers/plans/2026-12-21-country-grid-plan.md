@@ -475,3 +475,57 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
   `claude/gods-eye-view-refinement-6hykqb`.
 - **The private look-inside page** is not linked here because it holds headlines. The owner has
   its link.
+
+## 8. A small model as a second reader: a trial
+
+Written on 2026-12-22 and committed before the model read a single headline.
+
+**Why.** The owner wants to explore a small model that reads each headline when it is fetched
+and sorts it by country (decision 47). The code sorter put no news on a wrong country in the
+second scoring, but it left a third of the landings out. A model that reads for meaning may find
+more. It can also put news on a country it is not about, which code almost never did. This trial
+measures both, with the pass marks of section 4.
+
+**The reader.** Claude's smallest current model, run as a helper inside the cloud chat in which
+this plan is written. It needs no key, no run in the app and nothing on the owner's PC. It is
+not Jev, which needs the owner's paid key, and not a model on the owner's PC, which cannot be
+reached at present.
+
+**What it is given.** Exactly what each labeller was given: the same written instructions, the
+list of 256 cells, and the headlines with the names of their outlets. It sees no labels and
+nothing from the code sorter.
+
+**The headlines.** The two sets that are already labelled: the first of 396 headlines and the
+second of 389. The two labellers' answers are the key, unchanged. Both sets were looked at while
+the code sorter was changed, so they are practice for the code sorter. The model has not been
+shown either.
+
+**Two runs.** The model reads each set twice, in two runs that work apart. The first run is the
+one scored. The second gives mark F: the share of headlines on which both runs name the same
+countries.
+
+**Marks.** The six marks and pass levels of section 4, with "the sorter" read as "the model",
+on the same headlines as before: those both labellers keep and agree on. Each set is reported on
+its own. For the first set, the headlines from World-list outlets are also reported apart, since
+they are nearest to what the app reads.
+
+**Also counted,** from the same answers, with no further reading:
+
+1. code and model together: a country counts when either names it;
+2. code first: the model's answer is used only where the code names no country;
+3. agreement only: a country counts only when both name it.
+
+These three are for choosing how the two would work together. Picking the best of three after
+seeing the numbers flatters it, so a way of combining chosen from this trial needs a fresh test
+of its own before it counts.
+
+**A run that fails.** A run that does not give a complete file is run once more with the same
+instructions, and the failure is reported.
+
+**Limits, known before the start.** The key was made by Claude labellers and the reader is a
+Claude model given the same instructions. That is likely to flatter the reader, compared with a
+model from another maker such as Jev. The trial says nothing about Jev or about a model on the
+PC. In the app a model would be asked about a few headlines at a time as they arrive, not handed
+a file of four hundred. The model knows who leads a country only up to the date its training
+stopped. One night of news is one night. A pass here is a reason to test in the app's own
+setting. It is not a verdict.
