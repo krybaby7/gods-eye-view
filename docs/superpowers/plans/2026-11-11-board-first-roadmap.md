@@ -848,14 +848,104 @@ Added on 2026-12-22, for the country grid, a new direction the owner agreed on 2
     by one. It is built switched off. Turning it on, and the test on the PC, each need the
     owner's word, since both are Claude runs in the app.
 
-The direction note, the plan and the build that decisions 45 to 49 name are on branch
+50. **The owner confirms the 35 choices Claude had made for the country grid.** On 22 December,
+    after decisions 45 to 49 were copied here, the owner asked Claude to “list down the choices
+    that I have to say yes or no to”. Claude listed 35, numbered, in five groups. It recommended
+    yes to all for now, since each is cheap to change later and the test on the PC will show which
+    ones matter, and named four as deserving the owner's own thought (8, 14, 20 and 21). The owner
+    said: “Yes to all.”
+
+    So each line below is the owner's decision, as it was put to them. They are the rows
+    of sections 2 and 2.1 of `docs/superpowers/plans/2026-12-21-country-grid-plan.md` that
+    decisions 46 to 48 had not settled, the two details of decision 46, the pass marks of section
+    9.5 and the eleven readings of section 9.8. Each can still be changed, and the plan says how.
+    Switching the reader on and the test on the PC were not on the list: each still needs the
+    owner's word (decision 49).
+
+    How news lands:
+
+    1. A headline lands on the country it is about. The outlet rule of decision 47 is the one
+       exception.
+    2. Only a country named in the headline itself counts as “about”. One named only in the short
+       text under it is kept as “mentioned” and shown after.
+    3. One country means news inside a country. Two or more means news between countries. Both are
+       kept and marked.
+    4. With two countries, it lands on both and on every tie on file between them. With no tie on
+       file, the pair is kept as “in the news together”, never shown as a tie.
+    5. With five or more countries, it lands on each country and on any group named, not on every
+       pair.
+    6. Territories and disputed areas have their own cell. Greenland's news is not also filed
+       under Denmark.
+    7. Groups such as NATO, the EU and the UN are ties among their members, not cells. Seas and
+       straits are places of their own.
+    8. Armed groups get no cell and are not attached to a country. A headline naming only an armed
+       group lands nowhere.
+    9. A leader's name counts as naming their country, by full or family name, for five offices.
+       This works only when the saved board is on the machine.
+    10. A region shared by several countries, such as Lake Chad, lands on each of them, marked as
+        shared.
+    11. Inside a cell: newest first, headline matches before mentions, with counts per topic where
+        Jev filed it.
+
+    Ties:
+
+    12. A tie needs a source. No source, no tie.
+    13. The engine always keeps everything. “Heavy ties only” is a filter on top, so nothing is
+        thrown away.
+    14. A headline never changes a tie. Only a change in a source table does. There is no
+        “reported changed” mark.
+    15. A defence pact counts as heavy, like an alliance.
+    16. A supply tie is heavy only if the buyer imports at least 10,000 tonnes of that good a
+        year.
+    17. Supply goods: energy as today. The food builder covers wheat, maize, rice, soybeans,
+        vegetable oils and sugar, plus four kinds of fertiliser. It shows who supplies a country's
+        imports, not how much of its food is imported.
+    18. The starting picture is the tie tables as they stand, plus the board's own ties when a
+        saved board is present. No drafted context lines.
+
+    The record and collecting:
+
+    19. The record starts the first time this build collects. It keeps one line per sorted
+        headline, one file a day on the owner's PC, never on GitHub.
+    20. It is kept without a limit: about 0.4 MB a day, roughly 150 MB a year.
+    21. Collecting stays as it is: only while the app is open and a page asks for news. The plot
+        has gaps when it is closed. A “no” would have meant background collecting, which uses
+        mobile data.
+    22. Every collected list feeds the grid, not only World.
+    23. Stories and the Brief still come only from Refresh. Nothing about them changes.
+
+    The test on the PC:
+
+    24. The pass marks: A 90%, B 85%, C 75%, D 90%, E 70%, S 98%, T 95%. Mark D will likely be
+        missed, because the model places no-country headlines by their outlet, as the outlet rule
+        does on purpose. “Same answer twice at 100%” is replaced by asking once and keeping the
+        answer.
+
+    Small workings of the model reader:
+
+    25. A headline with no answer is sent again up to three more times, then left as the code
+        placed it.
+    26. At first switch-on, the newest 300 are read in three rounds about an hour apart, not all
+        at once.
+    27. The daily cap of 30 counts every run that started, including failed or interrupted ones.
+    28. A round also follows a Refresh that failed or found nothing new.
+    29. A Refresh of the Iran, Israel, US list also triggers a round. It still reads World
+        headlines only.
+    30. If the digest is set to Perplexity, a Refresh does not interrupt a round. A Search still
+        does.
+    31. If the code found a country only in the text under a headline and the model named it from
+        the headline, it shows as “placed by the model”.
+    32. “Read up to” means the start of the last round that kept at least one reading.
+    33. The model is given short ids for each round (H001 to H100).
+    34. When a Refresh interrupts a round, the two overlap for under a second.
+    35. The token count shown for a round includes cache tokens.
+
+The direction note, the plan and the build that decisions 45 to 50 name are on branch
 `claude/eloquent-faraday-glwki8`. It holds everything on `claude/friendly-carson-0kunff` and adds
 the model reader of decision 49, built on 22 December and switched off. Neither branch is merged
-or installed. The five decisions were copied here on 22 December, at the owner's word, from section
-6 of that plan. Two details of decision 46 were not in the sentence the owner confirmed, so they
-stay Claude's readings: a defence pact counts with alliances, and a supply tie is heavy only if the
-buyer also imports at least 10,000 tonnes of that good a year. Every other reading Claude made for
-the grid is listed in sections 2, 2.1 and 9.8 of the plan and is not decided.
+or installed. Decisions 45 to 49 were copied here on 22 December, at the owner's word, from
+section 6 of that plan. Where the plan calls a choice of decision 50 a reading of Claude's to
+confirm, decision 50 is the later word.
 
 ## 6. Risks
 
