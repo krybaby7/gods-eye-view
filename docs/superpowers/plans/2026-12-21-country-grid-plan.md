@@ -446,6 +446,17 @@ is Claude's reading and is listed as such.
 >     marked as placed by its outlet. Which model, when it runs and what it may cost are open.
 >     Nothing is built for it yet.
 
+> 48. **A small Claude model is added to read the countries. Jev and the code sorter stay.**
+>     On 22 December Claude tried Claude's smallest model on the two labelled test sets
+>     (`docs/superpowers/plans/2026-12-21-country-grid-plan.md`, section 8) and recommended:
+>     that model added for countries, run on the owner's Claude plan the way the digest is run;
+>     the code sorter kept as the check; Jev unchanged. The owner asked: “Okay, so if we go with
+>     your recommendation, are we dropping Jeff?” Told that Jev stays and keeps its job, the
+>     owner said: “Okay, let's add that. Let's go with that recommendation.” What is chosen is
+>     the way. How often it runs, who waits, what it reads and its pass marks are not decided
+>     (section 9.3 of the plan). It is built only after the owner approves section 9, and it is
+>     switched off as built, since each round is a Claude run in the app.
+
 Two details of choice 2 were not in the sentence the owner confirmed, so they stay Claude's
 readings: a defence pact counts with alliances, and a supply tie is heavy only if the buyer also
 imports at least 10,000 tonnes of that good a year (section 2.1).
@@ -462,17 +473,20 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
 - **Read first:** this file, then `docs/superpowers/specs/2026-12-21-country-grid-direction.md`.
   The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
 - **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
-  grid is shown (decision 46), and that the outlet rule stays on (decision 47).
-- **Open with the owner:** a small model as a second sorter (decision 47). A trial of one is in
-  section 8: it finds far more than the code and is not free of mistakes. How to run one in the
-  app is not chosen. Every other reading of sections 2 and 2.1 is still Claude's.
+  grid is shown (decision 46), that the outlet rule stays on (decision 47), and the way a
+  model is added (decision 48).
+- **Chosen by the owner, not yet built:** Claude's smallest model added to read the countries,
+  on the owner's Claude plan, with Jev and the code sorter kept (decision 48). The trial behind
+  it is section 8. The piece is section 9.
+- **Open with the owner:** the four points of section 9.3, and the go-ahead to build section 9.
+  Every other reading of sections 2 and 2.1 is still Claude's.
 - **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The two ways to
   settle it are at the end of section 5.3. Both wait for the owner: one needs the PC, the other
   a paid key.
 - **Waiting for the PC,** which the owner cannot reach at present: looking at the collected
   headlines (copy `world.json` before opening the app), building the food and fertiliser table,
   installing the branch, and reading Codex's log.
-- **Still to copy across:** decisions 45 to 47 above into the roadmap on
+- **Still to copy across:** decisions 45 to 48 above into the roadmap on
   `claude/gods-eye-view-refinement-6hykqb`.
 - **The private look-inside page** is not linked here because it holds headlines. The owner has
   its link.
@@ -613,3 +627,153 @@ makers of the key are both Claude models with the same instructions. The headlin
 app's own. The model read a file of four hundred at once, not a few at a time. Nothing here is
 about Jev or a model on the PC. No way of running a model in the app has been chosen, and
 nothing has been built.
+
+## 9. The next piece: a small model reads the countries
+
+Written on 2026-12-22 after the owner chose this way (decision 48). **Not built.** It is built
+only after the owner approves this section. Four points in section 9.3 are the owner's to
+settle. Until then they stand as Claude's proposals.
+
+### 9.1 What changes for you
+
+Today the code sorter alone decides which countries a headline is about. It is rarely wrong and
+it leaves a lot out (section 5.3). With this piece, Claude's smallest model also reads the
+headlines and names their countries, the way it did in the trial of section 8. The country sheet
+then shows more news per country and per tie, and says for each placement who made it:
+
+- **both readers** named the country: shown as sure;
+- **the model alone** named it: shown as "placed by the model";
+- **the code alone** named it, and the model, having read the headline, did not: shown as
+  "placed by the code only".
+
+Jev is unchanged: it still decides keep or set aside and the area. The code sorter is unchanged:
+it still places a headline the moment it arrives. The model's reading is added later, in rounds.
+
+### 9.2 How it works
+
+1. **Switched off as built.** A setting, `GRID_READER`, turns it on. Off is the default, so
+   installing this piece starts no Claude run. Turning it on is the owner's act.
+2. **A round.** While the app is collecting, a round starts when the last one began at least an
+   hour ago and there are headlines the model has not read. A round also starts right after a
+   Refresh has finished. Nothing runs when the app is not collecting.
+3. **What a round reads.** Headlines Jev has kept, or that Jev has not filed (the app already
+   treats those as kept). Never one Jev has set aside. Newest first, at most 100 in one round.
+   The rest wait for the next round.
+4. **What the model is given.** The labellers' rule for countries, word for word as tested, the
+   list of 256 cells, and for each headline its id, its headline and the name of its outlet. No
+   link, no snippet, no keep question. It answers with a list of codes per headline.
+5. **How it is run.** The way the digest is run today: Claude Code on the PC, signed in to the
+   owner's Claude plan, in restricted mode with no tools, the instructions in a private file and
+   the answer held to a fixed shape. The model is Claude Code's `haiku` alias, set by
+   `GRID_READER_MODEL`. The shared code in `server/providers/common/` is used as it is.
+6. **What is checked.** An answer for a headline that was not sent is dropped. A code that is
+   not a cell is dropped. A headline with no answer stays unread and is sent again, three times
+   at most.
+7. **What is kept.** The reading is added to the forward record next to the code sorter's
+   placement, with the time and the model. It is never asked again, so what the sheet shows for
+   a headline does not change from one look to the next.
+8. **One Claude at a time.** The app lets one Claude run at a time, shared by Refresh and
+   Search. A round takes that slot only when it is free. If a Refresh or a Search starts while a
+   round is running, the round is stopped at once and gives up the slot. Its headlines wait for
+   the next round.
+9. **A cap.** At most 30 rounds in a day (`GRID_READER_DAILY_ROUNDS`). When it is first
+   switched on, it reads the newest 300 headlines already in the store, in three rounds, and
+   nothing older.
+10. **What you can see.** The grid's status says whether the reader is on, how many headlines
+    wait, when the last round ran, how many it read, how long it took, how many tokens Claude
+    Code reported for it, how many rounds ran today, and the last failure in plain words. The
+    News tab says up to when the model has read.
+
+### 9.3 Yours to settle
+
+Each has Claude's proposal and its cost. None is decided.
+
+1. **How often a round runs.** Proposal: at most once an hour and after each Refresh, capped at
+   30 a day. Cost: each round is a Claude run in the app, on your plan's allowance. Other
+   choices: at every fetch, which is a run every 5 to 10 minutes and up to about 140 a day; or
+   only after a Refresh, which runs nothing in the background and leaves the model's reading as
+   old as your last Refresh.
+2. **Who waits.** Proposal: sorting gives way, as in step 8. Cost: the allowance a stopped round
+   had used is lost, and it is more to build. The other choice: a round is left to finish, and a
+   Refresh pressed during it is told Claude is busy, for up to about a minute.
+3. **What it reads.** Proposal: only what Jev keeps, headline and outlet name only, as tested.
+   Cost: news Jev sets aside by mistake is never read by the model. Other choices: every
+   headline, which is about a quarter more to read and is where the model was least steady; or
+   the snippet as well, which was not tested.
+4. **The pass marks of section 9.5.** They are Claude's proposal, like those of section 4.
+
+### 9.4 What it touches
+
+- New, under `server/providers/news/grid/`: the reader (choosing a round, the instructions, the
+  answer's shape, the checks) and its Claude runner, built on `server/providers/common/claude.js`
+  and `claude-process.js`.
+- `server/providers/common/claude-slot.js`: a claim that can be asked to give way.
+- `server/providers/news/grid/record.js` and `index.js`: readings added to the record, and each
+  placement marked with who made it.
+- `server/providers/news/index.js`: start a round after a collection pass and after a Refresh;
+  the reader's status on `/api/news/grid/status`.
+- `src/ui/worldNewsTab.js` and its style file: the three marks and the "read up to" line.
+- `docs/WAR-MONITOR.md`, the boundary list, and unit tests for each of the above.
+
+Size: medium to large, most of a working session. Building it costs the owner nothing. Nothing
+in the build calls Claude: the tests use a stand-in.
+
+### 9.5 How it is tested
+
+**Unit tests, with a stand-in for Claude.** A round takes only kept, unread headlines, newest
+first, at most 100. A wrong id or code is dropped. A missing answer is retried three times and
+no more. A round gives way to a Refresh. The daily cap holds. Off means no run. A reading is
+kept across a restart and never asked again. Each placement carries the right mark.
+
+**The test that counts, on the PC.** It needs the app's own collected headlines and Claude runs
+in the app, so it is asked for before it is run. A sealed set is drawn by rule from `world.json`.
+Two labellers label it apart, by the rule of section 4. The reader is switched on and reads it.
+Everything the grid then shows as about a country is scored.
+
+| Mark | What it measures                                                      | Pass |
+| ---- | --------------------------------------------------------------------- | ---- |
+| A    | Of all placements shown, the share the labellers also made            | 90%  |
+| B    | Of all placements the labellers made, the share shown                 | 85%  |
+| C    | Headlines whose countries are exactly the labellers'                  | 75%  |
+| D    | Headlines the labellers place on no country, that are also left empty | 90%  |
+| E    | Headlines about two or more countries with all of them shown          | 70%  |
+| S    | Of placements shown as sure, the share the labellers also made        | 98%  |
+| T    | Kept headlines on which a second reading by the model names the same  | 95%  |
+
+Marks A to E are those of section 4, unchanged. Two things are said now, before any result:
+
+- **Mark D is likely to be missed.** In the trial the model scored 70% on it, because it placed
+  headlines that name no country on their outlet's country. The labellers' rule forbids that and
+  the owner's outlet rule does it on purpose (decision 47). If D is missed for that reason
+  alone, whether that is acceptable is the owner's call.
+- **Mark F of section 4 is replaced.** No model gives the same answer every time, so "the same
+  answer when sorted twice" at 100% cannot be passed. The app asks once and keeps the answer,
+  which a unit test proves. Mark T measures how much a second asking would have differed.
+
+Also reported, with no pass mark: rounds in a day, headlines per round, seconds per round, and
+the tokens Claude Code reports per round, so the owner can judge the cost.
+
+### 9.6 Limits
+
+- **The model's knowledge of who leads a country stops at its training date.** What would lift
+  it: handing it today's office holders from the saved board. Not in this piece, because that
+  was not tested.
+- **Only the World list is read,** as with the grid itself.
+- **It needs Claude Code signed in on the PC,** as the digest does. With the digest set to
+  Perplexity, the reader still uses Claude Code.
+- **Rounds run only while the app is collecting,** which today needs an open page (premise 13).
+- **The trial that led here was Claude marking Claude** (section 8). The test of section 9.5 on
+  the app's own headlines is what settles whether the piece stays.
+- **No view of "sure placements only".** Every placement is shown with its mark. A switch to
+  hide the unsure ones is not in this piece.
+
+### 9.7 What it costs you
+
+- **To build:** nothing.
+- **To run:** your Claude plan's allowance, per round. By the price list a day of rounds on the
+  smallest model is about a tenth of one Refresh on the digest's model. That is an estimate, and
+  a plan's allowance is not counted in money, so it is measured on the first day and shown in
+  the status.
+- **To test on the PC:** the Claude runs of the reader on the test set, and the labelling, which
+  runs in a cloud chat.
+- **Mobile data:** none beyond opening the app as today.
