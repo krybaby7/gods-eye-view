@@ -790,6 +790,73 @@ Added on 2026-11-27:
     The owner approved installing the checked build and adding sourced context to the saved
     edition with an exact backup, so the first test can use news they have already collected.
 
+Added on 2026-12-22, for the country grid, a new direction the owner agreed on 2026-12-21:
+
+45. **Build the country grid as an experiment, overnight and unattended.** On 21 December the
+    owner agreed the country-grid direction (`docs/superpowers/specs/2026-12-21-country-grid-direction.md`).
+    Asked to settle its open premises before a plan, the owner said: “No, the thing is, the
+    project is not online. We're still brainstorming different ways to reach our main goal. And
+    so I'm going to bed. I want you to build the idea that we wrote as the last note on GitHub.
+    And I want you to do it as a goal, autonomously, because I'm going to go to bed. And you can
+    do everything with Fable if it's easier.” This replaced “nothing is built before I approve
+    the plan” for that build only. Every other rule stood, so nothing that costs the owner was
+    used: no paid key, no Claude run in the app, no mobile data.
+
+    The owner decided none of the note's open premises. Claude set each one so the build could
+    go ahead, and wrote them down as readings to confirm
+    (`docs/superpowers/plans/2026-12-21-country-grid-plan.md`, sections 2 and 2.1). The build
+    is on branch `claude/friendly-carson-0kunff`. It is not merged and not installed. Whether
+    the idea stands is the owner's call after seeing it.
+
+46. **Two of Claude's readings for the country grid are confirmed, one is open.** On 22
+    December the owner read the report of the overnight build and said: “I looked at the
+    choices you made for me, and I confirmed choice number 2 and 3, but I don't understand
+    choice number 1.” Choice 2, as it was put to the owner: a tie is heavy when it is a war, an
+    alliance, sanctions, a rivalry, a dispute or broken relations, or when one country supplies
+    20% or more of another's imports of a good. Choice 3: the grid is shown on the News tab of
+    the country sheet, under More, where the approved look already listed it. Choice 1, placing
+    a headline that names no country on its outlet's home country, is not decided. The owner
+    asked for it to be explained first.
+
+47. **The outlet rule stays on, and a small model as sorter is to be explored.** After the
+    rule was explained, the owner said on 22 December: “Okay, we can keep the outlet rule on,
+    but I'd like to explore the possibilities of having like small LLM model run through the
+    news once they get fetched to sort them out with no mistakes.” So a headline that names no
+    country, from an outlet that reports on its own country, keeps landing on that country,
+    marked as placed by its outlet. Which model, when it runs and what it may cost are open.
+    Nothing is built for it yet.
+
+48. **A small Claude model is added to read the countries. Jev and the code sorter stay.**
+    On 22 December Claude tried Claude's smallest model on the two labelled test sets
+    (`docs/superpowers/plans/2026-12-21-country-grid-plan.md`, section 8) and recommended:
+    that model added for countries, run on the owner's Claude plan the way the digest is run;
+    the code sorter kept as the check; Jev unchanged. The owner asked: “Okay, so if we go with
+    your recommendation, are we dropping Jeff?” Told that Jev stays and keeps its job, the
+    owner said: “Okay, let's add that. Let's go with that recommendation.” What is chosen is
+    the way. How often it runs, who waits, what it reads and its pass marks are not decided
+    (section 9.3 of the plan). It is built only after the owner approves section 9, and it is
+    switched off as built, since each round is a Claude run in the app.
+
+49. **The model reader is approved as written, to be built in a new chat.** Asked on 22
+    December “Shall I build it as written, with my three proposals, switched off until you
+    turn it on at your PC?”, the owner said: “Yeah, you can provide me with a prompt. I'll take
+    to a new chat with fresh context to build it as written.” So section 9 of
+    `docs/superpowers/plans/2026-12-21-country-grid-plan.md` is approved, with its three
+    points as proposed: a round at most once an hour and after each Refresh, capped at 30 a
+    day; sorting gives way to a Refresh or a Search; the model reads only what Jev keeps, by
+    headline and outlet name. Its pass marks stand as written and were not gone through one
+    by one. It is built switched off. Turning it on, and the test on the PC, each need the
+    owner's word, since both are Claude runs in the app.
+
+The direction note, the plan and the build that decisions 45 to 49 name are on branch
+`claude/eloquent-faraday-glwki8`. It holds everything on `claude/friendly-carson-0kunff` and adds
+the model reader of decision 49, built on 22 December and switched off. Neither branch is merged
+or installed. The five decisions were copied here on 22 December, at the owner's word, from section
+6 of that plan. Two details of decision 46 were not in the sentence the owner confirmed, so they
+stay Claude's readings: a defence pact counts with alliances, and a supply tie is heavy only if the
+buyer also imports at least 10,000 tonnes of that good a year. Every other reading Claude made for
+the grid is listed in sections 2, 2.1 and 9.8 of the plan and is not decided.
+
 ## 6. Risks
 
 - **Stage 1 is bigger than it looks.** Most of its lines are in panels the owner did not write.
