@@ -8,6 +8,12 @@ Sections 1 to 4 stand as they were committed before any result existed. Added at
 build: section 2.1 (where the build departed from the first readings), section 5 (results) and
 section 6 (the text for the roadmap).
 
+Added on 2026-12-22, after the owner's answers: the owner has since decided every row of sections 2
+and 2.1 (decisions 46 to 48 and 50). Section 6 gives each decision in the owner's words and says
+which rows it settles, and decisions 45 to 50 are in the roadmap. Sections 1 to 4 are still left as
+first committed, so where a row there says it is Claude's reading, section 6 is the later word.
+Section 7 says where things stand.
+
 The direction is `docs/superpowers/specs/2026-12-21-country-grid-direction.md` (copied onto this
 branch unchanged from `claude/focused-sagan-gei9sr`). This plan follows it.
 
@@ -58,8 +64,9 @@ recommended, with its reason, its cost and what would change it.
 
 ### 2.1 Where the build departed from these readings
 
-The table above is left as it was first committed. Six readings changed while building. Each is
-still Claude's reading, to confirm.
+The table above is left as it was first committed. Six readings changed while building. Each was
+Claude's reading when this was written. The owner has since confirmed all six (section 6: decisions
+46, 47 and 50).
 
 - **Premise 1 and 5: a headline can now land by its outlet.** The first scoring showed that
   almost every headline the sorter missed was home news that names no country ("Senate passes the
@@ -412,6 +419,11 @@ only to its own branch. So the decision is written here, in the roadmap's own st
 across. Only one thing was decided by the owner on 21 December after the direction note. The rest
 is Claude's reading and is listed as such.
 
+Copied on 2026-12-22, at the owner's word, by a later chat: decisions 45 to 49 are in the roadmap,
+section 5, as written below (commit `ec9b2cbf` on the roadmap branch). Decision 50 followed the
+same day and was written into the roadmap directly (commit `f4d3d116`). It is copied back here so
+that this plan holds all six.
+
 > 45. **Build the country grid as an experiment, overnight and unattended.** On 21 December the
 >     owner agreed the country-grid direction (`docs/superpowers/specs/2026-12-21-country-grid-direction.md`).
 >     Asked to settle its open premises before a plan, the owner said: “No, the thing is, the
@@ -468,16 +480,134 @@ is Claude's reading and is listed as such.
 >     by one. It is built switched off. Turning it on, and the test on the PC, each need the
 >     owner's word, since both are Claude runs in the app.
 
-Two details of choice 2 were not in the sentence the owner confirmed, so they stay Claude's
-readings: a defence pact counts with alliances, and a supply tie is heavy only if the buyer also
-imports at least 10,000 tonnes of that good a year (section 2.1).
+> 50. **The owner confirms the 35 choices Claude had made for the country grid.** On 22 December,
+>     after decisions 45 to 49 were copied here, the owner asked Claude to “list down the choices
+>     that I have to say yes or no to”. Claude listed 35, numbered, in five groups. It recommended
+>     yes to all for now, since each is cheap to change later and the test on the PC will show which
+>     ones matter, and named four as deserving the owner's own thought (8, 14, 20 and 21). The owner
+>     said: “Yes to all.”
+>
+>     So each line below is the owner's decision, as it was put to them. They are the rows
+>     of sections 2 and 2.1 of `docs/superpowers/plans/2026-12-21-country-grid-plan.md` that
+>     decisions 46 to 48 had not settled, the two details of decision 46, the pass marks of section
+>     9.5 and the eleven readings of section 9.8. Each can still be changed, and the plan says how.
+>     Switching the reader on and the test on the PC were not on the list: each still needs the
+>     owner's word (decision 49).
+>
+>     How news lands:
+>
+>     1. A headline lands on the country it is about. The outlet rule of decision 47 is the one
+>        exception.
+>     2. Only a country named in the headline itself counts as “about”. One named only in the short
+>        text under it is kept as “mentioned” and shown after.
+>     3. One country means news inside a country. Two or more means news between countries. Both are
+>        kept and marked.
+>     4. With two countries, it lands on both and on every tie on file between them. With no tie on
+>        file, the pair is kept as “in the news together”, never shown as a tie.
+>     5. With five or more countries, it lands on each country and on any group named, not on every
+>        pair.
+>     6. Territories and disputed areas have their own cell. Greenland's news is not also filed
+>        under Denmark.
+>     7. Groups such as NATO, the EU and the UN are ties among their members, not cells. Seas and
+>        straits are places of their own.
+>     8. Armed groups get no cell and are not attached to a country. A headline naming only an armed
+>        group lands nowhere.
+>     9. A leader's name counts as naming their country, by full or family name, for five offices.
+>        This works only when the saved board is on the machine.
+>     10. A region shared by several countries, such as Lake Chad, lands on each of them, marked as
+>         shared.
+>     11. Inside a cell: newest first, headline matches before mentions, with counts per topic where
+>         Jev filed it.
+>
+>     Ties:
+>
+>     12. A tie needs a source. No source, no tie.
+>     13. The engine always keeps everything. “Heavy ties only” is a filter on top, so nothing is
+>         thrown away.
+>     14. A headline never changes a tie. Only a change in a source table does. There is no
+>         “reported changed” mark.
+>     15. A defence pact counts as heavy, like an alliance.
+>     16. A supply tie is heavy only if the buyer imports at least 10,000 tonnes of that good a
+>         year.
+>     17. Supply goods: energy as today. The food builder covers wheat, maize, rice, soybeans,
+>         vegetable oils and sugar, plus four kinds of fertiliser. It shows who supplies a country's
+>         imports, not how much of its food is imported.
+>     18. The starting picture is the tie tables as they stand, plus the board's own ties when a
+>         saved board is present. No drafted context lines.
+>
+>     The record and collecting:
+>
+>     19. The record starts the first time this build collects. It keeps one line per sorted
+>         headline, one file a day on the owner's PC, never on GitHub.
+>     20. It is kept without a limit: about 0.4 MB a day, roughly 150 MB a year.
+>     21. Collecting stays as it is: only while the app is open and a page asks for news. The plot
+>         has gaps when it is closed. A “no” would have meant background collecting, which uses
+>         mobile data.
+>     22. Every collected list feeds the grid, not only World.
+>     23. Stories and the Brief still come only from Refresh. Nothing about them changes.
+>
+>     The test on the PC:
+>
+>     24. The pass marks: A 90%, B 85%, C 75%, D 90%, E 70%, S 98%, T 95%. Mark D will likely be
+>         missed, because the model places no-country headlines by their outlet, as the outlet rule
+>         does on purpose. “Same answer twice at 100%” is replaced by asking once and keeping the
+>         answer.
+>
+>     Small workings of the model reader:
+>
+>     25. A headline with no answer is sent again up to three more times, then left as the code
+>         placed it.
+>     26. At first switch-on, the newest 300 are read in three rounds about an hour apart, not all
+>         at once.
+>     27. The daily cap of 30 counts every run that started, including failed or interrupted ones.
+>     28. A round also follows a Refresh that failed or found nothing new.
+>     29. A Refresh of the Iran, Israel, US list also triggers a round. It still reads World
+>         headlines only.
+>     30. If the digest is set to Perplexity, a Refresh does not interrupt a round. A Search still
+>         does.
+>     31. If the code found a country only in the text under a headline and the model named it from
+>         the headline, it shows as “placed by the model”.
+>     32. “Read up to” means the start of the last round that kept at least one reading.
+>     33. The model is given short ids for each round (H001 to H100).
+>     34. When a Refresh interrupts a round, the two overlap for under a second.
+>     35. The token count shown for a round includes cache tokens.
 
-Not for the roadmap until the owner has said so, each a reading of Claude's: every other row of
-section 2, the other changes of section 2.1, and the pass marks of section 4.
+**Which rows of this plan decision 50 settles.** Its 35 lines are this plan's own rows, put to the
+owner in plain words.
+
+| Lines of decision 50 | Rows of this plan                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 to 5               | Section 2, premises 1 to 4                                                                                                                 |
+| 6                    | Premise 6                                                                                                                                  |
+| 7 and 8              | Premise 7                                                                                                                                  |
+| 9 and 10             | Section 2.1: office holders, and a region shared by several countries                                                                      |
+| 11                   | Premise 8                                                                                                                                  |
+| 12                   | Premise 9                                                                                                                                  |
+| 13                   | Premise 10: the engine holds everything and heavy is a filter                                                                              |
+| 14                   | Premise 11                                                                                                                                 |
+| 15 and 16            | The two details of choice 2 that decision 46 left open: a defence pact counts with alliances, and the floor of 10,000 tonnes (section 2.1) |
+| 17                   | Premise 16, with the fourth kind of fertiliser of section 2.1                                                                              |
+| 18                   | Premise 15                                                                                                                                 |
+| 19 and 20            | Premise 12                                                                                                                                 |
+| 21                   | Premise 13                                                                                                                                 |
+| 22                   | Premise 14                                                                                                                                 |
+| 23                   | Premise 17                                                                                                                                 |
+| 24                   | The pass marks of section 9.5, with its two notes on marks D and F                                                                         |
+| 25 to 35             | The eleven readings of section 9.8, in their order                                                                                         |
+
+With decisions 46 (premises 10 and 18), 47 (the outlet rule of section 2.1) and 48 (premise 5),
+every row of sections 2 and 2.1 is now the owner's decision. Each can still be changed, and its row
+says how.
+
+Not put to the owner as such: the pass marks of section 4, which were for the code sorter's test of
+21 December. Marks A to E carry the same levels into section 9.5, which line 24 confirms, and mark
+F is replaced there. Still needing the owner's word: switching the reader on, and the test on the
+PC (decision 49).
 
 ## 7. Where things stand, for the next chat
 
-Written on 2026-12-22 so the work can be picked up in a new chat.
+Written on 2026-12-22 so the work can be picked up in a new chat. Updated later the same day,
+after decision 50.
 
 - **Everything is on GitHub**, on two branches. The grid is on `claude/friendly-carson-0kunff`.
   The model reader of section 9 is on `claude/eloquent-faraday-glwki8`, which starts from that
@@ -488,15 +618,16 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
   The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
 - **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
   grid is shown (decision 46), that the outlet rule stays on (decision 47), the way a model
-  is added (decision 48), and the piece that adds it (decision 49).
+  is added (decision 48), the piece that adds it (decision 49), and every other choice Claude had
+  made for the grid and the reader (decision 50: "Yes to all.").
 - **Built on 2026-12-22, switched off:** Claude's smallest model added to read the countries,
   on the owner's Claude plan, with Jev and the code sorter kept (decisions 48 and 49). The
   trial behind it is section 8, the piece is section 9, and what was built is section 9.8. No
   Claude run has been made with it: its tests use a stand-in.
 - **Open with the owner:** switching the reader on, and the test on the PC of section 9.5.
-  Each needs the owner's word and Claude runs on the owner's plan. The readings Claude made
-  while building it are listed in section 9.8 and can each be changed. Every other reading of
-  sections 2 and 2.1 is still Claude's.
+  Each needs the owner's word and Claude runs on the owner's plan. Nothing else is open: the
+  readings of sections 2, 2.1 and 9.8 and the pass marks of section 9.5 are confirmed (decision
+  50, section 6). Each can still be changed.
 - **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The model
   reader is the answer chosen for that (decision 48); whether it works on the app's own
   headlines is what the test of section 9.5 settles.
@@ -504,8 +635,8 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
   headlines (copy `world.json` before opening the app), building the food and fertiliser table,
   installing the branch, reading Codex's log, and now switching the reader on and the test of
   section 9.5.
-- **Still to copy across:** decisions 45 to 49 above into the roadmap on
-  `claude/gods-eye-view-refinement-6hykqb`.
+- **In the roadmap:** decisions 45 to 50, in section 5 of the roadmap on
+  `claude/gods-eye-view-refinement-6hykqb`, since 2026-12-22 (section 6).
 - **The private look-inside page** is not linked here because it holds headlines. The owner has
   its link.
 
@@ -723,7 +854,8 @@ them can still be taken later.
    headline, which is about a quarter more to read and is where the model was least steady; or
    the snippet as well, which was not tested.
 4. **The pass marks of section 9.5.** They stand as written in the approved section. They were
-   not gone through with the owner one by one.
+   not gone through with the owner one by one at that time. The owner confirmed them later on
+   2026-12-22, with the two notes on marks D and F (decision 50, line 24).
 
 ### 9.4 What it touches
 
@@ -846,8 +978,9 @@ marks S and T. Its way of asking the model a second time starts nothing unless i
   temporary folder. It was not changed or skipped.
 - `npm run format:check`, `npm run check:boundaries` and `npm run build`: all three passed.
 
-**Readings Claude made while building.** Section 9 left these open. Each is Claude's choice,
-none was put to the owner, and each can be changed.
+**Readings Claude made while building.** Section 9 left these open. Each was Claude's choice
+when it was built. All eleven were put to the owner later on 2026-12-22 and confirmed (decision
+50, lines 25 to 35). Each can still be changed.
 
 1. **"Sent again, three times at most"** is read as the first sending and three more: four in
    all. Then the headline stays as the code placed it and is counted as given up. A round that
@@ -890,7 +1023,8 @@ none was put to the owner, and each can be changed.
   was not spent.
 - **Windows.** The tests ran on Linux. Stopping a round uses the shared process code that
   Refresh and Search already use on the PC, but the reader itself has not run there.
-- **The roadmap.** Decisions 45 to 49 are still to be copied to the roadmap branch.
+- **The roadmap.** The chat that built this did not copy decisions 45 to 49 across. A later
+  chat did on 2026-12-22, and added decision 50 (section 6).
 - **The owner's standing rules on which models plan, build and test.** They are kept in memory
   notes that this cloud chat could not see. The roles written in the repository's
   `.claude/agents` folder were followed in their place.
