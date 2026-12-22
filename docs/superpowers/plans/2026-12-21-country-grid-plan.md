@@ -463,8 +463,9 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
   The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
 - **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
   grid is shown (decision 46), and that the outlet rule stays on (decision 47).
-- **Open with the owner:** a small model as a second sorter (decision 47). Every other reading
-  of sections 2 and 2.1 is still Claude's.
+- **Open with the owner:** a small model as a second sorter (decision 47). A trial of one is in
+  section 8: it finds far more than the code and is not free of mistakes. How to run one in the
+  app is not chosen. Every other reading of sections 2 and 2.1 is still Claude's.
 - **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The two ways to
   settle it are at the end of section 5.3. Both wait for the owner: one needs the PC, the other
   a paid key.
@@ -529,3 +530,86 @@ PC. In the app a model would be asked about a few headlines at a time as they ar
 a file of four hundred. The model knows who leads a country only up to the date its training
 stopped. One night of news is one night. A pass here is a reason to test in the app's own
 setting. It is not a verdict.
+
+### 8.1 What the trial gave
+
+Run on 2026-12-22, after the section above was committed. All four runs gave a complete file at
+the first try. The helper was asked for as Claude's smallest model; which exact version served
+the runs was not checked.
+
+**In short.** The small model found nearly every country the labellers found, where the code
+sorter found two thirds to nearly nine tenths. It passed marks A, B, C and E on both sets. It missed
+marks D and F on both: it put a country on some headlines the key leaves empty, and its two runs
+did not always agree. So it is a much better finder than the code, and it is not free of
+mistakes.
+
+**Second set** (389 headlines, 98 scored). The code sorter's column is its official second
+scoring of section 5.3.
+
+| Mark | What it measures                           | Pass | Code sorter       | Small model        |
+| ---- | ------------------------------------------ | ---- | ----------------- | ------------------ |
+| A    | Its landings that are also in the key      | 90%  | 100% (70 of 70)   | 96.3% (104 of 108) |
+| B    | The key's landings it found                | 85%  | 67.3% (70 of 104) | 100% (104 of 104)  |
+| C    | Headlines with exactly the key's countries | 75%  | 65.3% (64 of 98)  | 95.9% (94 of 98)   |
+| D    | No-country headlines it also left empty    | 90%  | 100% (10 of 10)   | 70% (7 of 10)      |
+| E    | Several-country headlines found in full    | 70%  | 60% (9 of 15)     | 100% (15 of 15)    |
+| F    | The same answer when asked twice           | 100% | 100%              | 90.5% (352 of 389) |
+
+**First set** (396 headlines, 136 scored). This set is practice for the code sorter, so its
+column here is flattered.
+
+| Mark | Pass | Code sorter        | Small model        | Small model, World-list outlets only (62 scored) |
+| ---- | ---- | ------------------ | ------------------ | ------------------------------------------------ |
+| A    | 90%  | 99.3% (149 of 150) | 98.3% (169 of 172) | 100% (87 of 87)                                  |
+| B    | 85%  | 87.1% (149 of 171) | 98.8% (169 of 171) | 98.9% (87 of 88)                                 |
+| C    | 75%  | 83.8% (114 of 136) | 96.3% (131 of 136) | 98.4% (61 of 62)                                 |
+| D    | 90%  | 100% (7 of 7)      | 71.4% (5 of 7)     | 100% (1 of 1)                                    |
+| E    | 70%  | 86.1% (31 of 36)   | 94.4% (34 of 36)   | 95.7% (22 of 23)                                 |
+| F    | 100% | 100%               | 93.2% (369 of 396) | 93.6% (103 of 110)                               |
+
+**What its mistakes were.** Over both sets the model made 280 landings on the scored headlines.
+Seven are not in the key, and it left out two that are.
+
+- Five of the seven are headlines that name no country, which the model placed on the country of
+  the outlet: an Armenian site's news on Armenia, an Australian paper's on Australia. The
+  labellers' rule forbids guessing from the outlet, so the key has them empty. This is the same
+  move the outlet rule makes on purpose (decision 47). Four of the five look right in fact. One,
+  from a small-town paper, cannot be told.
+- Two add Israel to a headline about Gaza or the West Bank that the labellers placed on
+  Palestine alone.
+- The two it left out are a second country in a headline about two.
+- None of the other eight puts news on a country that has nothing to do with it.
+
+Mark D is missed because of the five headlines of the first point.
+
+**Asked twice.** The two runs named different countries on 27 of 396 headlines and on 37 of 389.
+Nearly all of these are headlines the labellers would not keep: sport, local news, lifestyle. On
+the 234 scored headlines the runs differed on four. Mark F counts every headline, so it is
+missed.
+
+**For comparison.** The two labellers, who are larger Claude models, kept 240 headlines in
+common and disagreed on the countries of six.
+
+**Code and model side by side.** Counted from the same answers, as written before the trial.
+
+| Way of combining                                  | Set | A    | B    | C    | D    | E    | F    |
+| ------------------------------------------------- | --- | ---- | ---- | ---- | ---- | ---- | ---- |
+| 1. Together: a country counts if either names it  | 1   | 97.7 | 100  | 97.1 | 71.4 | 100  | 94.9 |
+|                                                   | 2   | 96.3 | 100  | 95.9 | 70   | 100  | 94.3 |
+| 2. Code first: the model only where code is empty | 1   | 98.2 | 96.5 | 94.1 | 71.4 | 86.1 | 95.5 |
+|                                                   | 2   | 97   | 94.2 | 90.8 | 70   | 60   | 94.6 |
+| 3. Agreement only: both must name it              | 1   | 100  | 86   | 83.1 | 100  | 83.3 | 98.2 |
+|                                                   | 2   | 100  | 67.3 | 65.3 | 100  | 60   | 96.1 |
+
+Adding the code to the model finds almost nothing the model had not found. What the code adds
+is a check. Where code and model named the same country, all 217 landings are in the key (147
+in the first set, 70 in the second). Of the 63 landings only the model made, 56 are in the key.
+So a landing both readers make could be shown as sure, and a landing only the model makes could
+be shown as placed by the model. This reading was made after seeing the numbers, so it needs a
+fresh test before it counts.
+
+**What this does not show.** The limits written before the start all stand. The reader and the
+makers of the key are both Claude models with the same instructions. The headlines are not the
+app's own. The model read a file of four hundred at once, not a few at a time. Nothing here is
+about Jev or a model on the PC. No way of running a model in the app has been chosen, and
+nothing has been built.
