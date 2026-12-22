@@ -43,3 +43,25 @@ a.world-news-title {
 .world-news-fold > .world-detail {
   margin-block: 0.4rem 0;
 }
+.world-news-mark {
+  display: block;
+  width: fit-content;
+  margin-block-start: var(--space-1);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-chip);
+  color: var(--text-2);
+  font: var(--type-small);
+  overflow-wrap: anywhere;
+}
+.world-news-mark-both {
+  border-color: currentcolor;
+  color: var(--status-normal);
+}
+.world-news-mark-model {
+  color: var(--status-reduced);
+}
+/* One reader alone, and the other disagreed: the outline is left open. */
+.world-news-mark-code {
+  border-style: dashed;
+}

@@ -276,7 +276,10 @@ whether Claude is ready. The default model alias is `sonnet`; the digest and
 brief prompts were tuned on Sonnet 5.5. Refresh and its automatic brief share
 one Claude slot with Search Layers. If a search holds the slot, Refresh returns
 409 with “Claude is busy with a search”. Cancel stops the active Claude process
-tree for a Refresh or Retry brief started in that panel.
+tree for a Refresh or Retry brief started in that panel. The country grid's
+[model reader](#model-reader), when it is switched on, uses the same slot but
+never holds it against anyone: a Refresh, a Retry brief or a Search stops its
+round at once and takes the slot.
 
 The server runs `claude -p` with the original instructions in a private
 `--system-prompt-file`, which replaces Claude Code’s coding prompt and keeps
@@ -641,6 +644,9 @@ usual vantage point, not any one article.
 | `GEV_CONNECT_ATTEMPT_TIMEOUT_MS` | `2500` | How long the local server gives each connection attempt (Node's default is 250 ms, which fails working hosts on slow mobile links). |
 | `GRID_HOME_DESKS` | on | `off` stops the [country grid](#country-grid) from placing a headline that names no country on its outlet's home country. |
 | `GRID_RECORD_DAYS` | unset | Days of the country grid's record to keep. Unset keeps everything. |
+| `GRID_READER` | off | `on` turns on the country grid's [model reader](#model-reader). Each round is a Claude run on the Claude plan. Anything but `on` is off. |
+| `GRID_READER_MODEL` | `haiku` | Model alias or name the reader gives Claude Code. |
+| `GRID_READER_DAILY_ROUNDS` | `30` | Most rounds the reader starts in one local calendar day. `0` starts none. |
 
 Sources live in `public/news/sources.json`. The theater lives in
 `public/news/theaters/<id>.json`: a short scope note (`brief`; it names the
@@ -686,7 +692,15 @@ whom is never written into the actor list.
 - `GET /api/news/grid`, `/grid/cell?iso3=<code>`, `/grid/pair?a=<code>&b=<code>`
   and `/grid/status`: the [country grid](#country-grid). They read what is
   already collected and start no collection. `mode=heavy` shows heavy ties
-  only, `days=<n>` sets the window (7 by default, 30 at most).
+  only, `days=<n>` sets the window (7 by default, 30 at most). They start no
+  Claude run either. With the [model reader](#model-reader): a headline the
+  model has read carries `read: true` and each of its countries a `by` of
+  `both`, `model` or `code`; `/grid/cell` adds `news.counts.placedBy` and a
+  short `reader` line (on or off, read up to when, how many wait); and
+  `/grid/status` adds `reader`: on or off, the model, how many headlines
+  wait, the last round and today's rounds (headlines sent and read, seconds,
+  the tokens and the price Claude Code reported), and the last failure in
+  plain words. None of it holds a headline.
 
 ## Code
 
@@ -711,6 +725,8 @@ whom is never written into the actor list.
 | Fixture QA                     | `npm run qa:news:fixtures` (`scripts/qa-news.mjs`)                           |
 | World gazetteer (by hand)      | `scripts/build-world-gazetteer.mjs`                                          |
 | Country grid                   | `server/providers/news/grid/`, `public/news/grid/lexicon.json`               |
+| Country grid's model reader    | `server/providers/news/grid/reader.js`, `reader-claude.js`, `reader-instructions.js`, `placement.js` |
+| One Claude at a time           | `server/providers/common/claude-slot.js`                                     |
 | Country grid on the sheet      | `src/ui/worldNewsTab.js`, `src/layers/world/phase-7.js`                      |
 
 ## World theater
@@ -813,8 +829,101 @@ country, the countries it is in the news with, and its ties with the news on
 each, with a switch for the two modes.
 
 Tools: `scripts/score-country-sorter.mjs` scores the sorter against two sets
-of labels; `scripts/build-world-supply-model.mjs` builds the food and
-fertiliser table from the trade file the energy model uses.
+of labels, and with `--grid` scores everything the grid shows once the model
+has read ([Model reader](#model-reader));
+`scripts/build-world-supply-model.mjs` builds the food and fertiliser table
+from the trade file the energy model uses.
+
+### Model reader
+
+Built on 2026-12-22 from section 9 of the plan, **switched off**. With
+`GRID_READER=on`, Claude's smallest model also reads the headlines and names
+their countries. The code sorter is unchanged and still places a headline the
+moment it arrives; Jev is unchanged. The model's reading is added afterwards,
+in rounds, and each placement then says who made it:
+
+| Mark on the News tab      | `by`    | Meaning                                                                 |
+| ------------------------- | ------- | ----------------------------------------------------------------------- |
+| Sure: both readers        | `both`  | The code and the model both named the country.                          |
+| Placed by the model       | `model` | Only the model named it.                                                |
+| Placed by the code only   | `code`  | Only the code named it, and the model, having read the headline, did not. |
+| not read by the model     | none    | The model has not read the headline yet: the code's placement, as before. |
+
+A country the code found only in the text under the headline (mentioned) and
+the model named counts as the model's. Pairs are worked out again from the
+joined placement, with the same two-to-four rule.
+
+**A round.** One Claude Code run, started by the server:
+
+- **When.** After a collection pass of the World list, if the last round
+  began at least an hour ago and headlines wait; and right after a Refresh
+  of any theater has finished, failed, or found nothing new. Never when the
+  World list is not collecting, and never after a Refresh that was turned
+  away (busy, rate limited). Retry brief starts no round.
+- **What it reads.** World-list headlines Jev kept or has not filed, never
+  one Jev set aside; newest first, at most 100. Only the id, the headline
+  and the outlet's name are sent. The ids are the round's own (`H001` to
+  `H100`), not the store's.
+- **The instructions** (`reader-instructions.js`) are the labellers' rule
+  for countries, word for word from
+  `docs/superpowers/specs/2026-12-22-country-reader-instructions.md` (a test
+  compares the two), then the 256 cells and the answer's shape: about 7,900
+  characters, roughly 2,200 tokens.
+- **How it runs** (`reader-claude.js`). Like the digest: `claude -p` in
+  restricted mode with no tools, the instructions in a private
+  `--system-prompt-file`, the answer held to a JSON shape, five minutes at
+  most. It uses the shared code in `server/providers/common/` as it is.
+  Before a round it checks, at no cost, that Claude Code is installed and
+  signed in; if not, no run is started and the status says why.
+- **Checks.** An answer for an id that was not sent is dropped, so is a
+  second answer for the same id, and so is a code that is not a cell. A
+  headline with no answer stays unread and is sent again in a later round:
+  three more times at most (four sends in all), then it is left as the code
+  placed it and counted under `gaveUp`. Only a round that finished counts
+  against a headline; a round that failed or was stopped does not.
+- **Kept once.** A reading is one `r` line in the record beside the
+  headline's own line, with the time and the model. A headline with a
+  reading is never sent again, so what the sheet shows for it does not
+  change, also across a restart.
+- **Giving way.** The round claims the shared Claude slot only when it is
+  free, and claims it as one who yields (`claimYielding`): `owner()` still
+  reads as free, so Refresh, Retry brief and Search need no change. When
+  one of them claims the slot, the round's process tree is stopped at once
+  and its headlines wait for the next round. With the digest set to
+  Perplexity a Refresh uses no Claude, so it does not stop a round.
+- **The cap.** `GRID_READER_DAILY_ROUNDS` (30) rounds in a local calendar
+  day. A round counts once a Claude run was started, whether it finished,
+  failed or gave way. A "Claude Code is not ready" check starts no run and
+  is not counted, but the next try still waits an hour.
+- **First switch-on.** The newest 300 waiting headlines already in the
+  store are read, 100 a round, and nothing older. Those rounds follow the
+  same rhythm as any other (an hour apart, or after a Refresh).
+- **State.** `<news cache>/grid/reader.json`: when it was first on, the
+  last round's start, up to when it has read, the last 200 rounds (counts,
+  seconds, tokens; no headline) and the last failure. Never committed.
+  Deleting it makes the next switch-on a first one; readings already in the
+  record stay.
+
+The News tab says "Read by the model up to <time>" (the start of the last
+round that kept a reading) and how many headlines wait. Off, the tab and the
+routes read exactly as before, and nothing is started or written.
+
+**Not yet tested on real headlines.** The unit tests use a stand-in for
+Claude. The test that decides whether the piece stays is section 9.5 of the
+plan, run on the PC with the owner's word:
+
+```
+node scripts/score-country-sorter.mjs --grid --headlines <world.json copy> \
+  --labels-a <file> --labels-b <file> --record <news cache>/grid/record \
+  [--second-readings <file>] [--details <private file>]
+```
+
+`--readings <file>` takes a list of `{id, countries}` in place of
+`--record`. Marks A to E are the sorter's, taken on what the grid shows; S
+is the share of "sure" placements the labellers also made; T is the share of
+headlines a second reading names the same. The second reading comes from
+`--ask-model <file>`, which starts Claude runs and so does nothing without
+`--allow-claude-runs`.
 
 ## Known limits (Phase 1)
 

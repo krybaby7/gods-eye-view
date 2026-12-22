@@ -18,6 +18,7 @@ import { mergeDigest, storyByItem, unassignedItems } from './digest/stories.js';
 import { assignHotspots } from './hotspots.js';
 import { createFilingRunner, filingSettings } from './filing/index.js';
 import { createGrid } from './grid/index.js';
+import { READER_LIST } from './grid/reader.js';
 import { newsCoverage } from '../../../src/layers/news/coverage.js';
 import {
   createDigestStore,
@@ -51,6 +52,12 @@ import {
  * Refresh (NEWS_FILER_WHEN=refresh). Set-aside items never reach the digest
  * model. Filing fails open and never blocks collection or the digest.
  *
+ * Model reader: with GRID_READER=on (off by default), Claude's smallest
+ * model reads the countries of the World headlines Jev keeps, in rounds: at
+ * most one an hour while World is collecting, and one right after a Refresh.
+ * A round holds the Claude slot only until a Search or a Refresh claims it,
+ * and is stopped at once when one does (grid/reader.js).
+ *
  * Routes:
  *   GET  /api/news?theater=&rev=  → items, stories, lastRun, sources, budget,
  *                                   brief, briefRun, briefStatus
@@ -66,7 +73,8 @@ import {
  *        ?mode=everything|heavy &days=1..30 &share=0..1 &floor= &kinds=a,b
  *   GET  /api/news/grid/cell?iso3=   → one country: its news and its ties
  *   GET  /api/news/grid/pair?a=&b=   → two countries: ties and shared news
- *   GET  /api/news/grid/status       → what the grid holds; no headlines
+ *   GET  /api/news/grid/status       → what the grid holds and how the model
+ *                                      reader stands; no headlines
  */
 
 export const DEFAULT_NEWS_THEATER = 'iran-israel-us';
@@ -91,8 +99,10 @@ function roundUsd(value) {
  *   briefRunner?: typeof runBrief,
  *   claudeOptions?: Parameters<typeof createClaudeNewsModel>[0],
  *   filingSleep?: (ms: number) => Promise<void>,
+ *   gridReader?: {model?: object, claudeOptions?: object},
  *   log?: (line: string) => void,
- * }} [options]
+ * }} [options] `gridReader` lets a test put a stand-in in the place of the
+ *   model reader's Claude run.
  */
 export function createNewsService(options = {}) {
   const {
@@ -108,6 +118,7 @@ export function createNewsService(options = {}) {
     briefRunner = runBrief,
     claudeOptions,
     filingSleep,
+    gridReader,
     log,
   } = options;
   /** @type {Map<string, Promise<object>>} */
@@ -120,7 +131,14 @@ export function createNewsService(options = {}) {
 
   // The country grid sorts every collected headline onto its countries and
   // keeps the forward record. It uses no key and makes no request.
-  const grid = createGrid({ root, cacheDir, env, now, log });
+  const grid = createGrid({
+    root,
+    cacheDir,
+    env,
+    now,
+    log,
+    reader: gridReader,
+  });
   let gridFailure = null;
   const gridReady = () =>
     grid.ready().then(
@@ -142,6 +160,26 @@ export function createNewsService(options = {}) {
     } catch (error) {
       console.warn('[news] country grid:', error?.message || error);
     }
+  }
+  /**
+   * Let the model reader start a round if one is due. It reads the World
+   * list only, and only while World is collecting. Detached: the caller
+   * never waits for a round. Does nothing when the reader is off.
+   */
+  function considerReaderRound({ afterRefresh = false } = {}) {
+    if (stopped) return;
+    const pending = contexts.get(READER_LIST);
+    if (!pending) return;
+    void pending
+      .then((ctx) =>
+        grid.considerRound({
+          collecting: ctx.collector.running(),
+          afterRefresh,
+        }),
+      )
+      .catch((error) => {
+        console.warn('[news] model reader:', error?.message || error);
+      });
   }
 
   const agent = newsDigestAgent(env);
@@ -248,6 +286,8 @@ export function createNewsService(options = {}) {
       onUpdate: (outcome) => {
         ctx.healthRevision++;
         if (outcome?.added > 0) sortOntoGrid(ctx);
+        // The model reads after the code has sorted, at most once an hour.
+        if (theaterId === READER_LIST) considerReaderRound();
         // Collect mode: file new headlines, detached; never awaited here.
         if (
           outcome?.added > 0 &&
@@ -868,11 +908,13 @@ export function createNewsService(options = {}) {
         };
         ctx.digest.recordRun(run);
         await ctx.digest.save();
+        considerReaderRound({ afterRefresh: true });
         return {
           status: 200,
           body: { skipped: true, message: run.message, run },
         };
       }
+      // Claiming the slot stops a round of the model reader at once.
       const releaseClaude = claude ? claudeSlot.claim('news') : null;
       const runSignal = signal
         ? AbortSignal.any([signal, lifecycle.signal])
@@ -909,6 +951,8 @@ export function createNewsService(options = {}) {
       } finally {
         ctx.inFlight = null;
         releaseClaude?.();
+        // The Refresh is over and the slot is free: the model reads now.
+        considerReaderRound({ afterRefresh: true });
       }
     },
 
@@ -1075,6 +1119,12 @@ export function createNewsService(options = {}) {
         const ctx = await pending.catch(() => null);
         ctx?.collector.stop();
       }
+      grid.stop();
+      await grid.idle();
+    },
+
+    /** Resolves when no round of the model reader is running (tests). */
+    async readerIdle() {
       await grid.idle();
     },
 

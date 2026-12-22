@@ -3,7 +3,8 @@
  * country. It asks the app's own server and nothing else, so it costs no key
  * and no Claude run. It lists the headlines about the country, the countries
  * it is in the news with, and its ties with the news on each. A switch shows
- * every tie on file or the heavy ones only.
+ * every tie on file or the heavy ones only. Where the model reader has read a
+ * headline, its row says who placed it on the countries it is listed under.
  */
 
 const ENDPOINT = '/api/news/grid/cell';
@@ -15,6 +16,11 @@ const MODES = [
   ['everything', 'Everything'],
   ['heavy', 'Heavy ties only'],
 ];
+const PLACED_BY = {
+  both: 'Sure: both readers',
+  model: 'Placed by the model',
+  code: 'Placed by the code only',
+};
 
 // The sheet builds the tab again on every change of the board, so the choice
 // of mode and the last answers live here, not on the nodes.
@@ -61,7 +67,69 @@ function dayOf(iso) {
   });
 }
 
-function content(document, answer, name) {
+/**
+ * The marks of one row, as [by, text]. A row two countries share gets one mark
+ * when both readers agree on both, and otherwise names each doubtful one.
+ */
+function marksFor(item, places) {
+  const found = places.flatMap(([iso3, name]) => {
+    const by = item.cells?.find((cell) => cell.iso3 === iso3 && cell.by)?.by;
+    return by ? [{ by, name }] : [];
+  });
+  if (found.length && found.every(({ by }) => by === 'both'))
+    return [['both', PLACED_BY.both]];
+  return found
+    .filter(({ by }) => by !== 'both')
+    .map(({ by, name }) => {
+      const text = PLACED_BY[by];
+      return [
+        by,
+        places.length > 1
+          ? `${name}: ${text[0].toLowerCase()}${text.slice(1)}`
+          : text,
+      ];
+    });
+}
+
+function placedSummary(placedBy) {
+  if (!placedBy) return '';
+  const { both, model, code, unread } = placedBy;
+  if (!(both + model + code > 0)) return '';
+  return [
+    both && `${both} sure`,
+    model && `${model} placed by the model`,
+    code && `${code} placed by the code only`,
+    unread > 0 && `${unread} not read by the model`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function readerLine(reader) {
+  if (!reader) return '';
+  const time = Date.parse(reader.readUpTo || '');
+  const when = Number.isFinite(time)
+    ? new Date(time).toLocaleString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '';
+  if (!reader.on)
+    return when
+      ? `The model reader is switched off. It read up to ${when}.`
+      : '';
+  const read = when
+    ? `Read by the model up to ${when}.`
+    : 'The model reader is on and has not read a headline yet.';
+  const { waiting } = reader;
+  return waiting > 0
+    ? `${read} ${counted(waiting, 'headline')} ${waiting === 1 ? 'waits' : 'wait'} for its next round.`
+    : read;
+}
+
+function content(document, answer, { iso3, name }) {
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -72,7 +140,8 @@ function content(document, answer, name) {
   if (answer.unavailable)
     return [note('The country grid is not running in this copy of the app.')];
 
-  const headline = (item) => {
+  const here = [[iso3, name]];
+  const headline = (item, places) => {
     const row = el('li', 'world-news-item');
     const safe = /^https?:\/\//i.test(item.url || '');
     const title = el(safe ? 'a' : 'span', 'world-news-title', item.title);
@@ -89,11 +158,16 @@ function content(document, answer, name) {
         [item.source, dayOf(item.publishedAt)].filter(Boolean).join(' · '),
       ),
     );
+    for (const [by, text] of marksFor(item, places)) {
+      const mark = el('span', `world-news-mark world-news-mark-${by}`, text);
+      mark.dataset.worldNewsMark = by;
+      row.append(mark);
+    }
     return row;
   };
-  const headlines = (items) => {
+  const headlines = (items, places) => {
     const list = el('ul');
-    list.append(...items.map(headline));
+    list.append(...items.map((item) => headline(item, places)));
     return list;
   };
   const section = (label, ...nodes) => {
@@ -101,10 +175,10 @@ function content(document, answer, name) {
     node.append(el('h3', 'world-kicker', label), ...nodes);
     return node;
   };
-  const folded = (summary, items, key) => {
+  const folded = (summary, items, places, key) => {
     const node = el('details', 'world-news-fold');
     if (key) node.dataset.worldNewsFold = key;
-    node.append(el('summary', '', summary), headlines(items));
+    node.append(el('summary', '', summary), headlines(items, places));
     return node;
   };
 
@@ -118,6 +192,15 @@ function content(document, answer, name) {
         (counts.mentioned ? ` · ${counts.mentioned} more mention it` : ''),
     ),
   ];
+  const read = readerLine(answer.reader);
+  if (read) {
+    const line = note(read);
+    line.dataset.worldNewsReader = '';
+    out.push(line);
+  }
+  const summed = placedSummary(counts.placedBy);
+  const placedNote = summed ? note(summed) : null;
+  if (placedNote) placedNote.dataset.worldNewsPlaced = '';
 
   // 1. The headlines about the country.
   out.push(
@@ -125,7 +208,8 @@ function content(document, answer, name) {
       'Headlines',
       ...(main.length
         ? [
-            headlines(main.slice(0, SHOWN_HEADLINES)),
+            ...(placedNote ? [placedNote] : []),
+            headlines(main.slice(0, SHOWN_HEADLINES), here),
             ...(counts.main > SHOWN_HEADLINES
               ? [
                   note(
@@ -162,6 +246,7 @@ function content(document, answer, name) {
               : 'no tie on file',
         ].join(' · '),
         partner.latest ?? [],
+        [...here, [partner.iso3, partner.name]],
         partner.iso3,
       ),
     );
@@ -211,6 +296,8 @@ function content(document, answer, name) {
         folded(
           `${counted(tie.news.count, 'headline')} on this tie`,
           tie.news.latest ?? [],
+          // A group tie names no one partner, so it speaks of this country only.
+          tie.with ? [...here, [tie.with, tie.withName]] : here,
         ),
       );
     return row;
@@ -295,7 +382,7 @@ export function renderNewsTab(context) {
     const entry = ask(sheetModel.iso3, context);
     shown = entry;
     const fill = (value) =>
-      body.replaceChildren(...content(document, value, sheetModel.name));
+      body.replaceChildren(...content(document, value, sheetModel));
     if (entry.value) {
       fill(entry.value);
       return;

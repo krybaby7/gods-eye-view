@@ -260,3 +260,203 @@ test('the tab styles use the design tokens only', () => {
       token,
     );
 });
+
+/** A headline as the server sends it once the model reader has seen it. */
+const placed = (id, title, cells, read = true) =>
+  item(id, title, {
+    ...(read ? { read: true } : {}),
+    cells: Object.entries(cells).map(([iso3, by]) => ({
+      iso3,
+      role: 'main',
+      via: 'name',
+      ...(by ? { by } : {}),
+    })),
+  });
+
+/** The tab drawn from an answer the test has changed. */
+async function drawn(change) {
+  const h = harness();
+  const body = answer('everything');
+  change(body);
+  h.context.fetchImpl = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => body,
+  });
+  const panel = h.render();
+  await h.settle();
+  return { panel, seen: h.texts(panel) };
+}
+
+const nodesWith = (node, key) =>
+  [...node.descendants()].filter((child) => key in child.dataset);
+
+/** [kind, text] of every mark below a node. */
+const marksIn = (node) =>
+  nodesWith(node, 'worldNewsMark').map((mark) => [
+    mark.dataset.worldNewsMark,
+    mark.textContent,
+  ]);
+
+const rowTitled = (node, title) =>
+  node
+    .querySelectorAll('.world-news-item')
+    .find((row) => row.children[0].textContent === title);
+
+const partnerFold = (panel, name) =>
+  panel
+    .querySelectorAll('details')
+    .find((fold) => fold.children[0].textContent.startsWith(`${name} ·`));
+
+const tieFold = (panel, label) =>
+  panel
+    .querySelectorAll('.world-news-tie')
+    .find((row) => row.children[0].textContent.startsWith(label));
+
+test('an answer without the reader fields shows no mark, count or reader line', async () => {
+  const { panel } = await drawn(() => {});
+  assert.deepEqual(marksIn(panel), []);
+  assert.deepEqual(nodesWith(panel, 'worldNewsPlaced'), []);
+  assert.deepEqual(nodesWith(panel, 'worldNewsReader'), []);
+});
+
+test('a headline about the country says who placed it', async () => {
+  const { panel } = await drawn((body) => {
+    body.news.main = [
+      placed('a', 'Both', { EGY: 'both' }),
+      placed('b', 'Model', { EGY: 'model' }),
+      placed('c', 'Code', { EGY: 'code' }),
+      placed('d', 'Unread', { EGY: null }, false),
+    ];
+  });
+  const of = (title) => marksIn(rowTitled(panel, title));
+  assert.deepEqual(of('Both'), [['both', 'Sure: both readers']]);
+  assert.deepEqual(of('Model'), [['model', 'Placed by the model']]);
+  assert.deepEqual(of('Code'), [['code', 'Placed by the code only']]);
+  assert.deepEqual(of('Unread'), []);
+  // The mark comes after the source and date line.
+  const row = rowTitled(panel, 'Both');
+  assert.equal(
+    row.children[2].className,
+    'world-news-mark world-news-mark-both',
+  );
+});
+
+test('under a partner the mark speaks of both countries', async () => {
+  const { panel } = await drawn((body) => {
+    body.together[0].latest = [
+      placed('a', 'Agreed', { EGY: 'both', ETH: 'both' }),
+      placed('b', 'Half', { EGY: 'both', ETH: 'model' }),
+      placed('c', 'Split', { EGY: 'code', ETH: 'model' }),
+      placed('d', 'Unread', { EGY: null, ETH: null }, false),
+    ];
+  });
+  const fold = partnerFold(panel, 'Ethiopia');
+  const of = (title) => marksIn(rowTitled(fold, title));
+  assert.deepEqual(of('Agreed'), [['both', 'Sure: both readers']]);
+  assert.deepEqual(of('Half'), [['model', 'Ethiopia: placed by the model']]);
+  assert.deepEqual(of('Split'), [
+    ['code', 'Egypt: placed by the code only'],
+    ['model', 'Ethiopia: placed by the model'],
+  ]);
+  assert.deepEqual(of('Unread'), []);
+});
+
+test('under a tie the mark speaks of the tied countries, under a group tie of this one', async () => {
+  const latest = [
+    placed('a', 'Agreed', { EGY: 'both', ETH: 'both' }),
+    placed('b', 'Half', { EGY: 'both', ETH: 'model' }),
+    placed('c', 'Split', { EGY: 'code', ETH: 'model' }),
+  ];
+  const { panel } = await drawn((body) => {
+    body.ties[0].with = 'ETH';
+    body.ties[0].news = { count: 3, latest };
+    body.ties[2].news = { count: 3, latest };
+  });
+  const pair = tieFold(panel, 'Rivalry');
+  assert.deepEqual(marksIn(rowTitled(pair, 'Agreed')), [
+    ['both', 'Sure: both readers'],
+  ]);
+  assert.deepEqual(marksIn(rowTitled(pair, 'Half')), [
+    ['model', 'Ethiopia: placed by the model'],
+  ]);
+  assert.deepEqual(marksIn(rowTitled(pair, 'Split')), [
+    ['code', 'Egypt: placed by the code only'],
+    ['model', 'Ethiopia: placed by the model'],
+  ]);
+  const group = tieFold(panel, 'Bloc membership');
+  assert.deepEqual(marksIn(rowTitled(group, 'Half')), [
+    ['both', 'Sure: both readers'],
+  ]);
+  assert.deepEqual(marksIn(rowTitled(group, 'Split')), [
+    ['code', 'Placed by the code only'],
+  ]);
+});
+
+test('counts the placements by who made them, under Headlines', async () => {
+  const note = async (placedBy) => {
+    const { panel } = await drawn((body) => {
+      body.news.counts.placedBy = placedBy;
+    });
+    return nodesWith(panel, 'worldNewsPlaced').map((n) => n.textContent);
+  };
+  const { panel } = await drawn((body) => {
+    body.news.counts.placedBy = { both: 5, model: 2, code: 1, unread: 3 };
+  });
+  const [found] = nodesWith(panel, 'worldNewsPlaced');
+  assert.equal(found.className, 'world-detail');
+  const around = found.parentNode.children;
+  assert.equal(around[0].textContent, 'Headlines');
+  assert.equal(around[1], found);
+  assert.equal(around[2].tagName, 'UL');
+  assert.deepEqual(await note({ both: 5, model: 2, code: 1, unread: 3 }), [
+    '5 sure · 2 placed by the model · 1 placed by the code only · 3 not read by the model',
+  ]);
+  assert.deepEqual(await note({ both: 0, model: 2, code: 0, unread: 0 }), [
+    '2 placed by the model',
+  ]);
+  assert.deepEqual(await note({ both: 0, model: 0, code: 0, unread: 9 }), []);
+});
+
+test('says up to when the model has read', async () => {
+  const readUpTo = '2026-12-22T09:30:00Z';
+  const when = new Date(readUpTo).toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const line = async (reader) => {
+    const { panel } = await drawn((body) => {
+      body.reader = reader;
+    });
+    return nodesWith(panel, 'worldNewsReader').map((n) => n.textContent);
+  };
+  assert.deepEqual(await line({ on: true, readUpTo, waiting: 0 }), [
+    `Read by the model up to ${when}.`,
+  ]);
+  assert.deepEqual(await line({ on: true, readUpTo, waiting: 1 }), [
+    `Read by the model up to ${when}. 1 headline waits for its next round.`,
+  ]);
+  assert.deepEqual(await line({ on: true, readUpTo: null, waiting: 12 }), [
+    'The model reader is on and has not read a headline yet. 12 headlines wait for its next round.',
+  ]);
+  assert.deepEqual(await line({ on: true, readUpTo: 'soon', waiting: null }), [
+    'The model reader is on and has not read a headline yet.',
+  ]);
+  assert.deepEqual(await line({ on: false, readUpTo, waiting: 4 }), [
+    `The model reader is switched off. It read up to ${when}.`,
+  ]);
+  assert.deepEqual(
+    await line({ on: false, readUpTo: null, waiting: null }),
+    [],
+  );
+  // It stands right after the tab's first summary.
+  const { panel } = await drawn((body) => {
+    body.reader = { on: true, readUpTo, waiting: 0 };
+  });
+  const [found] = nodesWith(panel, 'worldNewsReader');
+  assert.equal(found.tagName, 'P');
+  assert.equal(found.className, 'world-detail');
+  assert.equal(found.parentNode.children.indexOf(found), 1);
+});

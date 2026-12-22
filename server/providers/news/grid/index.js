@@ -6,6 +6,9 @@ import { loadGridSorter } from './build.js';
 import { pairKey } from './cells.js';
 import { isPlaced, landHeadline } from './landing.js';
 import { compareModes, heavySettings, isHeavy, tiesInMode } from './modes.js';
+import { placementsOf } from './placement.js';
+import { createClaudeGridReader } from './reader-claude.js';
+import { createGridReader, READER_LIST } from './reader.js';
 import { createGridRecord } from './record.js';
 import { buildTies, loadTieInputs, TIE_KINDS } from './ties.js';
 
@@ -17,6 +20,11 @@ import { buildTies, loadTieInputs, TIE_KINDS } from './ties.js';
  *
  * It makes no request and uses no key. A failure here never stops the news
  * from being collected: every entry point is guarded by its caller.
+ *
+ * One part can start a Claude run: the model reader (reader.js), which reads
+ * the countries of kept headlines in rounds. It is off unless GRID_READER=on.
+ * Its reading is kept beside the code sorter's placement, and every placement
+ * of a read headline says who made it (placement.js).
  */
 
 const DAY_MS = 24 * 3600_000;
@@ -31,9 +39,11 @@ const LIST_CAP = 60;
  *   env?: Record<string, string|undefined>,
  *   now?: () => number,
  *   log?: (line: string) => void,
+ *   reader?: {model?: object, claudeOptions?: object, slot?: object},
  * }} options `cacheDir` is the news cache folder. The record is kept in
  *   `<cacheDir>/grid/record`; the saved World Board is looked for beside the
- *   news cache, in `<cacheDir>/../world/state.json`.
+ *   news cache, in `<cacheDir>/../world/state.json`. `reader` is for tests:
+ *   a stand-in for the model, or for the Claude Code program.
  */
 export function createGrid({
   root = defaultSourceRoot,
@@ -41,6 +51,7 @@ export function createGrid({
   env = process.env,
   now = Date.now,
   log = () => {},
+  reader: readerOptions = {},
 }) {
   const gridDir = path.join(cacheDir, 'grid');
   const retain = Number(env.GRID_RECORD_DAYS);
@@ -55,6 +66,21 @@ export function createGrid({
   let loading = null;
   /** @type {?{cells: object, sorter: object, lexicon: object, ties: object, notes: string[], people: number, board: boolean}} */
   let state = null;
+  /** The item store of each list that has been sorted, by list id. */
+  const stores = new Map();
+  const reader = createGridReader({
+    dir: gridDir,
+    record,
+    cells: () => state.cells,
+    outletName: (sourceId) => state.outletNames.get(sourceId) || sourceId,
+    model:
+      readerOptions.model ??
+      createClaudeGridReader({ env, ...readerOptions.claudeOptions }),
+    env,
+    now,
+    log,
+    ...(readerOptions.slot && { slot: readerOptions.slot }),
+  });
 
   async function load() {
     const inputs = await loadTieInputs({
@@ -179,6 +205,7 @@ export function createGrid({
    */
   function sortStore({ theaterId, store }) {
     if (!state) return { sorted: 0, filed: 0, written: Promise.resolve() };
+    stores.set(theaterId, store);
     const { sorter } = state;
     const lines = [];
     const filings = [];
@@ -240,6 +267,14 @@ export function createGrid({
     return { days: span, sinceMs: now() - span * DAY_MS };
   };
 
+  /**
+   * A record line as the grid shows it. A headline the model has read is
+   * shown with the code sorter's placement and the model's reading joined;
+   * the line on the record keeps the two apart.
+   */
+  const shownLine = (line) =>
+    line.reading ? { ...line, ...placementsOf(line) } : line;
+
   /** A record line as the readers of the grid see a headline. */
   const view = (line) => ({
     id: line.id,
@@ -250,10 +285,16 @@ export function createGrid({
     perspective: line.per,
     publishedAt: line.pub,
     list: line.list,
-    cells: line.cells.map(([iso3, role, via]) => ({ iso3, role, via })),
+    cells: line.cells.map(([iso3, role, via, by]) => ({
+      iso3,
+      role,
+      via,
+      ...(by && { by }),
+    })),
     groups: line.groups || [],
     scope: line.scope,
     ...(line.filing && { filing: line.filing }),
+    ...(line.reading && { read: true }),
   });
 
   const isSetAside = (line) => line.filing?.keep === false;
@@ -267,7 +308,7 @@ export function createGrid({
     let setAside = 0;
     for (const line of record.headlines({ sinceMs: span.sinceMs }))
       if (isSetAside(line)) setAside++;
-      else kept.push(line);
+      else kept.push(shownLine(line));
     return { ...span, kept, setAside };
   }
 
@@ -330,6 +371,8 @@ export function createGrid({
     const main = [];
     const mentioned = [];
     const partners = new Map();
+    // Who placed each headline on this country; `unread` has no reading.
+    const placedBy = { both: 0, model: 0, code: 0, unread: 0 };
     for (const line of kept) {
       const entry = line.cells.find(([c]) => c === code);
       if (!entry) continue;
@@ -338,6 +381,7 @@ export function createGrid({
         continue;
       }
       main.push(line);
+      placedBy[entry[3] || 'unread']++;
       for (const other of mainCodes(line))
         if (other !== code) {
           if (!partners.has(other)) partners.set(other, []);
@@ -406,10 +450,12 @@ export function createGrid({
           mentioned: mentioned.length,
           inside: main.filter((line) => line.scope === 'inside').length,
           between: main.filter((line) => line.scope === 'between').length,
+          placedBy,
         },
         byArea: byArea(main),
         byDay: byDay(main),
       },
+      reader: await reader.summary({ store: stores.get(READER_LIST) }),
       ties,
       tieCounts: {
         everything: allTies.length,
@@ -472,7 +518,11 @@ export function createGrid({
     const unplaced = [];
     let inside = 0;
     let between = 0;
+    let readByModel = 0;
+    const placedBy = { both: 0, model: 0, code: 0 };
     for (const line of kept) {
+      if (line.reading) readByModel++;
+      for (const [, , , by] of line.cells) if (by) placedBy[by]++;
       if (!isPlaced({ cells: line.cells, groups: line.groups })) {
         unplaced.push(line);
         continue;
@@ -547,6 +597,8 @@ export function createGrid({
         insideOneCountry: inside,
         betweenCountries: between,
         setAsideByFiler: setAside,
+        readByModel,
+        placedBy,
         countriesInTheNews: cells.filter((entry) => entry.main > 0).length,
         pairsInTheNews: pairs.length,
         pairsWithNoTieOnFile: pairs.filter((p) => p.onlyInTheNewsTogether)
@@ -577,7 +629,25 @@ export function createGrid({
       savedBoard: state.board,
       notes: state.notes,
       record: record.state(),
+      reader: await reader.status({ store: stores.get(READER_LIST) }),
     };
+  }
+
+  /**
+   * Let the model reader start a round if one is due: after a collection
+   * pass, or right after a Refresh. Returns at once when the reader is off
+   * or the grid is not built. Never rejects.
+   * @param {{collecting?: boolean, afterRefresh?: boolean}} [context]
+   *   `collecting`: whether the app is collecting for the list the reader
+   *   reads. Nothing runs when it is not.
+   */
+  function considerRound({ collecting = false, afterRefresh = false } = {}) {
+    if (!state) return Promise.resolve({ started: false, reason: 'not_ready' });
+    return reader.consider({
+      store: stores.get(READER_LIST),
+      collecting,
+      afterRefresh,
+    });
   }
 
   return {
@@ -587,7 +657,13 @@ export function createGrid({
     pair,
     overview,
     status,
-    /** Resolves when every record line is on disk (tests, shutdown). */
-    idle: () => record.idle(),
+    considerRound,
+    /** Stop a round of the model reader in progress (server close). */
+    stop: () => reader.stop(),
+    /** Resolves when no round runs and every record line is on disk. */
+    async idle() {
+      await reader.idle();
+      await record.idle();
+    },
   };
 }

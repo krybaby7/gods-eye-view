@@ -479,25 +479,31 @@ section 2, the other changes of section 2.1, and the pass marks of section 4.
 
 Written on 2026-12-22 so the work can be picked up in a new chat.
 
-- **Everything is on GitHub**, on branch `claude/friendly-carson-0kunff`. It is not merged, not
-  installed, and has no pull request. `main` is unchanged.
+- **Everything is on GitHub**, on two branches. The grid is on `claude/friendly-carson-0kunff`.
+  The model reader of section 9 is on `claude/eloquent-faraday-glwki8`, which starts from that
+  branch and adds the reader on top, so it holds everything. The chat that built the reader
+  could push only to its own branch. Neither is merged or installed, and neither has a pull
+  request. `main` is unchanged. **The next chat builds on `claude/eloquent-faraday-glwki8`.**
 - **Read first:** this file, then `docs/superpowers/specs/2026-12-21-country-grid-direction.md`.
   The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
 - **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
   grid is shown (decision 46), that the outlet rule stays on (decision 47), the way a model
   is added (decision 48), and the piece that adds it (decision 49).
-- **Approved by the owner, not yet built:** Claude's smallest model added to read the
-  countries, on the owner's Claude plan, with Jev and the code sorter kept (decisions 48 and
-  49). The trial behind it is section 8. The piece is section 9, and it is the next thing to
-  build, in a new chat, exactly as written and switched off.
-- **Open with the owner:** nothing on section 9. Every other reading of sections 2 and 2.1 is
-  still Claude's.
-- **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The two ways to
-  settle it are at the end of section 5.3. Both wait for the owner: one needs the PC, the other
-  a paid key.
+- **Built on 2026-12-22, switched off:** Claude's smallest model added to read the countries,
+  on the owner's Claude plan, with Jev and the code sorter kept (decisions 48 and 49). The
+  trial behind it is section 8, the piece is section 9, and what was built is section 9.8. No
+  Claude run has been made with it: its tests use a stand-in.
+- **Open with the owner:** switching the reader on, and the test on the PC of section 9.5.
+  Each needs the owner's word and Claude runs on the owner's plan. The readings Claude made
+  while building it are listed in section 9.8 and can each be changed. Every other reading of
+  sections 2 and 2.1 is still Claude's.
+- **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The model
+  reader is the answer chosen for that (decision 48); whether it works on the app's own
+  headlines is what the test of section 9.5 settles.
 - **Waiting for the PC,** which the owner cannot reach at present: looking at the collected
   headlines (copy `world.json` before opening the app), building the food and fertiliser table,
-  installing the branch, and reading Codex's log.
+  installing the branch, reading Codex's log, and now switching the reader on and the test of
+  section 9.5.
 - **Still to copy across:** decisions 45 to 49 above into the roadmap on
   `claude/gods-eye-view-refinement-6hykqb`.
 - **The private look-inside page** is not linked here because it holds headlines. The owner has
@@ -643,8 +649,9 @@ nothing has been built.
 ## 9. The next piece: a small model reads the countries
 
 Written on 2026-12-22 after the owner chose this way (decision 48). **Approved by the owner the
-same day, as written, to be built in a new chat (decision 49). Not built yet.** It is built
-switched off. Turning it on and the test on the PC each need the owner's word.
+same day, as written, to be built in a new chat (decision 49). Built the same day, switched off:
+section 9.8 says what was built and what was not.** Turning it on and the test on the PC each
+need the owner's word.
 
 ### 9.1 What changes for you
 
@@ -796,3 +803,130 @@ the tokens Claude Code reports per round, so the owner can judge the cost.
 - **To test on the PC:** the Claude runs of the reader on the test set, and the labelling, which
   runs in a cloud chat.
 - **Mobile data:** none beyond opening the app as today.
+
+### 9.8 What was built
+
+Built on 2026-12-22 in a cloud chat, as written in sections 9.1 to 9.7, and committed to branch
+`claude/eloquent-faraday-glwki8` (section 7 says why that branch).
+
+**In short.** Every step of section 9.2 is built and has a unit test. The reader is switched
+off, and switched off it starts nothing and writes nothing. No Claude run was made: the tests
+put a stand-in in Claude's place. The test on the PC of section 9.5 was not run. So the piece
+works by its tests and has never read a real headline.
+
+**The steps of section 9.2, and where each is.**
+
+| Step                    | Where                                     | How it was checked                                                                 |
+| ----------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1. Switched off         | `grid/reader.js` (`GRID_READER`)          | Off starts no process and writes no file; only the word `on` turns it on           |
+| 2. A round              | `grid/reader.js`, `news/index.js`         | Hourly gap, after a Refresh, never when not collecting                             |
+| 3. What a round reads   | `grid/reader.js`                          | Kept or unfiled only, never set aside, newest first, 100 at most                   |
+| 4. What it is given     | `grid/reader-instructions.js`             | The rule is compared with the tested file, word for word; no link, snippet or keep |
+| 5. How it is run        | `grid/reader-claude.js`                   | Run against a stand-in program: restricted, no tools, private file, fixed shape    |
+| 6. What is checked      | `grid/reader.js`                          | Wrong id dropped, wrong code dropped, three resends and no more                    |
+| 7. What is kept         | `grid/record.js`, `grid/placement.js`     | Kept across a restart, never asked again, each placement carries its mark          |
+| 8. One Claude at a time | `common/claude-slot.js`                   | A Refresh and a Search each stop a running round at once                           |
+| 9. The cap              | `grid/reader.js`                          | 30 a day holds; first switch-on reads the newest 300 and nothing older             |
+| 10. What you can see    | `grid/index.js`, `src/ui/worldNewsTab.js` | Status fields; the three marks and the "read up to" line on the News tab           |
+
+The scoring tool for the PC test (`scripts/score-country-sorter.mjs --grid`) is built too, with
+marks S and T. Its way of asking the model a second time starts nothing unless it is told
+`--allow-claude-runs`.
+
+**Checks**, run with Node 24 in the cloud chat.
+
+- `npm test`: 7,483 tests, 56 of them new (32 for the reader, 18 for the scoring tool, 6 for
+  the News tab). Run in full twice, with the same result both times: 7,481 passed, 1 was
+  skipped as before, and 1 failed, which is the test of the next point. Because of that one
+  failure the command ends as failed and leaves out its two closing probe files. Those were
+  then run on their own, the way the command runs them: 1 of 1 and 13 of 13 passed.
+- The one test known to fail on and off, "canceling a Claude Refresh stops the run and releases
+  Search admission", was run on its own twelve times on this branch and twelve times on the
+  branch before it: it failed 7 times here and 6 times there, each time on clearing its
+  temporary folder. It was not changed or skipped.
+- `npm run format:check`, `npm run check:boundaries` and `npm run build`: all three passed.
+
+**Readings Claude made while building.** Section 9 left these open. Each is Claude's choice,
+none was put to the owner, and each can be changed.
+
+1. **"Sent again, three times at most"** is read as the first sending and three more: four in
+   all. Then the headline stays as the code placed it and is counted as given up. A round that
+   failed or was stopped does not count against its headlines.
+2. **The first 300** are read in three rounds that keep the ordinary rhythm: an hour apart, or
+   sooner after a Refresh. So catching up takes about two hours of collecting. Reading them
+   back to back would be one line to change, at the cost of three Claude runs at once.
+3. **The daily cap counts every Claude run that was started,** also one that failed or gave
+   way. A check that finds Claude Code not signed in starts no run and is not counted.
+4. **A round also follows a Refresh that failed or found nothing new.** It does not follow one
+   that was turned away, and it does not follow Retry brief.
+5. **A Refresh of the other list (Iran, Israel, US) also triggers a round,** as long as the
+   World list is collecting. Only World headlines are read, as section 9.6 says.
+6. **With the digest set to Perplexity, a Refresh does not stop a round,** because that Refresh
+   uses no Claude. A Search still does.
+7. **A country the code found only in the text under a headline,** and the model named from
+   the headline, is shown as "placed by the model".
+8. **"Read up to"** is the start time of the last round that kept at least one reading.
+9. **The model is given ids of the round's own** (H001 to H100), not the app's long ones. That
+   is fewer tokens and an id it cannot confuse with another round's.
+10. **Stopping a round and starting the Refresh overlap for a moment:** the Refresh starts at
+    once and the round's Claude process is closed in the same instant, which can take under a
+    second to finish.
+11. **Cache tokens are counted too.** Claude Code reports part of what it reads as cache tokens,
+    and the shared code reads only the other two counts. The reader adds them for its own
+    rounds, so a round does not look smaller than it is. The shared code is unchanged.
+
+**Not done, and why.**
+
+- **The test on the PC of section 9.5.** It needs the owner's word, the PC, and Claude runs.
+- **Any run with the real model.** So it is not known how long a round of 100 takes, how many
+  tokens Claude Code adds of its own, or whether the model keeps to the answer's shape every
+  time. A round is given five minutes and an answer it cannot read is a failed round, not a
+  wrong reading. What would lift it: one evening switched on, with the status read afterwards.
+- **Which model the `haiku` name gives.** It is Claude Code's own short name for the smallest
+  model. Which version that is on the PC was not checked; the status shows the model Claude
+  Code reports for each round.
+- **A look in a real browser.** The News tab's marks and its line were checked by tests on a
+  stand-in page, not seen on a screen. Opening the app is about 12 MB of mobile data, which
+  was not spent.
+- **Windows.** The tests ran on Linux. Stopping a round uses the shared process code that
+  Refresh and Search already use on the PC, but the reader itself has not run there.
+- **The roadmap.** Decisions 45 to 49 are still to be copied to the roadmap branch.
+- **The owner's standing rules on which models plan, build and test.** They are kept in memory
+  notes that this cloud chat could not see. The roles written in the repository's
+  `.claude/agents` folder were followed in their place.
+- **A "sure only" view** and **today's office holders for the model:** left out on purpose, as
+  section 9.6 says.
+
+**To switch it on, at the PC.**
+
+1. Install this branch (`claude/eloquent-faraday-glwki8`) where the app runs.
+2. Check that Claude Code is signed in: the app's "Data sources and keys" says whether Claude
+   is ready. Refresh already needs this.
+3. Add one line, `GRID_READER=on`, to the app's settings file: `.env` in the app's folder, or
+   `pinokio/ENVIRONMENT` if the app runs under Pinokio. For a careful first day add
+   `GRID_READER_DAILY_ROUNDS=5` as well.
+4. Restart the app and open it, so the World list collects. The first round starts after the
+   first collection pass.
+5. To see what it did, open `/api/news/grid/status` on the app's address and read `reader`: on
+   or off, how many wait, the last round, today's rounds, tokens, and the last failure.
+6. To switch it off, remove the line and restart. What it has read stays in the record.
+
+**What the first day would cost.** No money: each round is a Claude run on the plan's
+allowance, the same one Refresh, Search and the owner's own chats draw on. In size, by
+estimate and not by measurement:
+
+- A round is about 2,200 tokens of instructions, plus about 50 tokens for each headline sent
+  and about 20 for each answer, plus what Claude Code adds and what the model spends thinking,
+  which are not known until a round has run.
+- The first day is the 300 waiting headlines and the day's new ones, about 300 more at most,
+  going by the roughly 900 the World list holds over three days: about 600 headlines, in at
+  most 30 rounds. That is in the order of 100,000
+  to 150,000 tokens read and 15,000 to 70,000 written.
+- By Anthropic's price list of 10 December 2026, on the current smallest model (10 US cents a
+  million tokens read, 50 written), that is what 2 to 5 US cents would buy. One World Refresh
+  on the digest's model is about 20 cents by the same list. So a full first day is about a
+  tenth to a quarter of one Refresh. If the `haiku` name on the PC still gives the older small
+  model, which is priced ten times higher, it is about one to two and a half Refreshes.
+- With the cap set to 5 rounds, the first day is at most 500 headlines in 5 runs.
+- After the first rounds the status shows the real tokens, and the price Claude Code itself
+  reports for each round, so the estimate can be dropped.

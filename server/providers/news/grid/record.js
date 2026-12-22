@@ -12,6 +12,11 @@ import { promises as fsp } from 'node:fs';
  *   h  a headline and where it landed (a later line for the same id replaces
  *      the earlier one when read, e.g. after the sorter is improved)
  *   f  the filer's answer for a headline, which arrives after it is sorted
+ *   r  the model's reading of a headline: the countries it named, the model
+ *      and the time. Kept beside the code sorter's placement, never in its
+ *      place. The first reading of a headline is the only one that counts,
+ *      so what the grid shows for it does not change from one look to the
+ *      next.
  *   t  a change seen in the table of ties (the slow clock)
  */
 
@@ -57,10 +62,20 @@ export function createGridRecord({
         // The first time it was recorded stays; the landing is the latest.
         first: earlier?.first ?? line.at,
         ...(earlier?.filing && !line.filing && { filing: earlier.filing }),
+        // A headline sorted again keeps the reading it was given.
+        ...(earlier?.reading && { reading: earlier.reading }),
       });
     } else if (line.k === 'f' && typeof line.id === 'string') {
       const headline = headlines.get(line.id);
       if (headline) headline.filing = line.filing;
+    } else if (line.k === 'r' && typeof line.id === 'string') {
+      const headline = headlines.get(line.id);
+      if (headline && !headline.reading && Array.isArray(line.codes))
+        headline.reading = {
+          codes: line.codes.filter((code) => typeof code === 'string'),
+          model: typeof line.model === 'string' ? line.model : null,
+          at: line.at ?? null,
+        };
     } else if (line.k === 't' || line.k === 'b') {
       marks.push(line);
     }
@@ -166,6 +181,19 @@ export function createGridRecord({
       );
     },
 
+    /**
+     * Record the model's reading of headlines already on record. A headline
+     * that has a reading keeps it: a second one is not written.
+     * @param {Array<{id: string, codes: string[], model: ?string}>} entries
+     */
+    addReadings(entries) {
+      return append(
+        entries
+          .filter(({ id }) => headlines.has(id) && !headlines.get(id).reading)
+          .map(({ id, codes, model }) => ({ k: 'r', id, codes, model })),
+      );
+    },
+
     /** Record the baseline, once, when the record is empty. */
     addBaseline(baseline) {
       if (days.size || marks.some((mark) => mark.k === 'b')) return writing;
@@ -204,6 +232,8 @@ export function createGridRecord({
         lastDay: all[all.length - 1] || null,
         lines: [...days.values()].reduce((sum, n) => sum + n, 0),
         headlinesInMemory: headlines.size,
+        readingsInMemory: [...headlines.values()].filter((line) => line.reading)
+          .length,
         memoryDays,
         retainDays,
         writeError: failed,
