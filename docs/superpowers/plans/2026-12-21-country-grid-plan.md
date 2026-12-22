@@ -438,13 +438,20 @@ is Claude's reading and is listed as such.
 >     a headline that names no country on its outlet's home country, is not decided. The owner
 >     asked for it to be explained first.
 
+> 47. **The outlet rule stays on, and a small model as sorter is to be explored.** After the
+>     rule was explained, the owner said on 22 December: “Okay, we can keep the outlet rule on,
+>     but I'd like to explore the possibilities of having like small LLM model run through the
+>     news once they get fetched to sort them out with no mistakes.” So a headline that names no
+>     country, from an outlet that reports on its own country, keeps landing on that country,
+>     marked as placed by its outlet. Which model, when it runs and what it may cost are open.
+>     Nothing is built for it yet.
+
 Two details of choice 2 were not in the sentence the owner confirmed, so they stay Claude's
 readings: a defence pact counts with alliances, and a supply tie is heavy only if the buyer also
 imports at least 10,000 tonnes of that good a year (section 2.1).
 
-Not for the roadmap until the owner has said so, each a reading of Claude's: the outlet rule
-(section 2.1, first point), every other row of section 2, the other changes of section 2.1, and
-the pass marks of section 4.
+Not for the roadmap until the owner has said so, each a reading of Claude's: every other row of
+section 2, the other changes of section 2.1, and the pass marks of section 4.
 
 ## 7. Where things stand, for the next chat
 
@@ -455,16 +462,16 @@ Written on 2026-12-22 so the work can be picked up in a new chat.
 - **Read first:** this file, then `docs/superpowers/specs/2026-12-21-country-grid-direction.md`.
   The engine is described in `docs/WAR-MONITOR.md` under "Country grid".
 - **Decided by the owner:** the build itself (decision 45), what counts as heavy and where the
-  grid is shown (decision 46).
-- **Open with the owner:** the outlet rule. It is on in the build and can be switched off with
-  `GRID_HOME_DESKS=off`. Every other reading of sections 2 and 2.1 is also still Claude's.
+  grid is shown (decision 46), and that the outlet rule stays on (decision 47).
+- **Open with the owner:** a small model as a second sorter (decision 47). Every other reading
+  of sections 2 and 2.1 is still Claude's.
 - **Open in the work:** the sorter missed mark B in both scorings (section 5.3). The two ways to
   settle it are at the end of section 5.3. Both wait for the owner: one needs the PC, the other
   a paid key.
 - **Waiting for the PC,** which the owner cannot reach at present: looking at the collected
   headlines (copy `world.json` before opening the app), building the food and fertiliser table,
   installing the branch, and reading Codex's log.
-- **Still to copy across:** decisions 45 and 46 above into the roadmap on
+- **Still to copy across:** decisions 45 to 47 above into the roadmap on
   `claude/gods-eye-view-refinement-6hykqb`.
 - **The private look-inside page** is not linked here because it holds headlines. The owner has
   its link.
