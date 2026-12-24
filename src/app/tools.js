@@ -156,9 +156,13 @@ export function createApplicationTools({
     const panel = createWorldPanel({
       layer: world,
       openCountry,
-      showTradeLink: createCommerceLink(viewer, world, (destination) =>
+      showTradeLink: createCommerceLink(viewer, world, (destination, heading) =>
         styleManager.runImmediateNavigation('board-place', () => {
-          viewer.camera.flyTo({ destination, duration: 1.1 });
+          viewer.camera.flyTo({
+            destination,
+            orientation: { heading, pitch: -Math.PI / 2, roll: 0 },
+            duration: 1.1,
+          });
           return true;
         }),
       ),

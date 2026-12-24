@@ -8,7 +8,7 @@ On Node 24, run `npm ci` and `npm run dev -- --host 127.0.0.1`. Add `?commerce=d
 
 1. Under Today, select **Russia introduces restrictions on wheat exports**. The event is hypothetical. Follow the link to Egypt, or start at **Why might Egypt be affected?**.
 2. Compare the shares. In 2024 Russia supplied 58.76% of Egyptian wheat imports by value. Egypt bought 33.75% of Russia’s wheat exports by value. Neither figure describes how much bread Egypt would lose.
-3. Choose **Show both countries on the globe**. The line joins the countries’ label points. Its geometry says nothing about the actual shipment path.
+3. Choose **Show both countries on the globe**. The line joins the countries’ label points. Framing tries north up first and can turn the view to keep the line clear of floating controls. Its geometry says nothing about the actual shipment path.
 4. Read the domestic evidence. A broader FAO wheat category supplied about 33% of Egypt’s available calories. The 44.7% self-sufficiency estimate uses production divided by production plus imports less exports. Do not multiply these figures by customs shares. The available tonnes for this pair are almost entirely modelled.
 5. Try the agreement, exemption, missing domestic evidence and unrelated vehicle rule. Open the disruption scenario to vary the fraction interrupted. At 25%, about $764 million of annual trade would be exposed at unchanged prices and product mix. Inventories, contractual protection, alternate deliveries and actual consequences remain unknown.
 
@@ -60,3 +60,32 @@ In ordinary explorer mode, use **Check recent trade news** under Today. This lis
 - Consider a port closure. Location and timing alone cannot establish that a wheat shipment was delayed. A route near the port suggests a question to investigate. Confirm route use, actual contracts or cargo, dates, exemptions and possible diversions before inferring a shipment impact. This is an architectural example. No automatic port inference is enabled.
 
 The same distinction between events, dated measurements and possible effects can support other subjects. Trade-specific calculations stay in the commerce provider. Military, diplomatic, political and other relationships retain their existing meanings.
+
+## Verify the implementation
+
+Run the offline suites on Node 24. The fixture tests need no archives. Use the full files and exported paths above for the separate worldwide checks. The latter simulate policy reports entirely in memory.
+
+```sh
+node --test server/providers/news/grid/commerce/*.test.mjs \
+  src/data/newsGrid.test.mjs src/data/newsGridSupply.test.mjs \
+  src/ui/worldNewsTab.test.mjs src/ui/worldCommerce.test.mjs \
+  src/layers/world/commerceLink.test.mjs
+python3 -B scripts/balances/test_build.py
+npm run check:boundaries
+npm test
+npm run build
+```
+
+For a local browser test, serve the production build in one shell.
+
+```sh
+python3 -m http.server --directory dist --bind 127.0.0.1 5182
+```
+
+In another shell run the command below. Set `PUPPETEER_EXECUTABLE_PATH` to a local Chromium executable if needed. Use `GEV_QA_GL=desktop` with a working X display and Mesa if headless SwiftShader stalls. This setting only changes the QA launcher.
+
+```sh
+node scripts/qa-commerce.mjs http://127.0.0.1:5182/
+```
+
+The runner uses the app’s production UI with a fixture World Board, local Natural Earth tiles and an isolated news cache. A deny proxy blocks external providers. The commerce requests go through the actual news service using the two optional exported file paths. Export both to include pair, search, strategic and Indian LNG checks. Unset both to check the bundled example alone. Screenshots go into `qa-artifacts/commerce/` by default. This test is separate from ordinary dev-server HTTP routing.

@@ -104,6 +104,7 @@ export async function installFixtures(
     imageryFixture = null,
     radio = null,
     context = null,
+    commerce = null,
     todayNews = null,
     boardGeocode = null,
   } = {},
@@ -171,7 +172,16 @@ export async function installFixtures(
         report.transport.continued = (report.transport.continued ?? 0) + 1;
         await client.send('Fetch.continueRequest', { requestId });
       } else if (url.origin === origin) {
-        if (url.pathname === '/api/world' && request.method === 'GET') {
+        if (
+          commerce &&
+          url.pathname === '/api/news/grid/commerce' &&
+          request.method === 'GET'
+        ) {
+          const { body, status } = await commerce(
+            Object.fromEntries(url.searchParams),
+          );
+          await reply(body, status);
+        } else if (url.pathname === '/api/world' && request.method === 'GET') {
           report.transport.snapshots++;
           await reply(await world.snapshot({ compact: true }));
         } else if (

@@ -425,6 +425,12 @@ export function createWorldLayer({
       return true;
     },
 
+    // Use the same canvas-relative exclusion rectangles as the label solver.
+    labelCovered(x, y, halfWidth, halfHeight) {
+      cover?.refresh();
+      return cover?.covers(x, y, halfWidth, halfHeight) ?? false;
+    },
+
     countryCenter(iso3) {
       const country = /^[A-Z]{3}$/.test(iso3) && snapshot.countries[iso3];
       if (!lifecycle || !country || country.kind === 'disputed') return null;
