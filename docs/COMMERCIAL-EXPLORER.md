@@ -33,6 +33,7 @@ python3 -B scripts/balances/build.py --food "$data/food.zip" --baci "$data/baci.
 
 node scripts/commerce/audit-trade.mjs --db "$GEV_TRADE_DB"
 node scripts/balances/audit.mjs "$GEV_BALANCES_FILE"
+node scripts/commerce/verify-explorer.mjs
 node scripts/commerce/compare-strategy.mjs --db "$GEV_TRADE_DB" --balances "$GEV_BALANCES_FILE"
 npm run dev -- --host 127.0.0.1
 ```
