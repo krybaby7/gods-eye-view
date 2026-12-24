@@ -5,7 +5,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { link, rm, stat } from 'node:fs/promises';
+import { link, lstat, rm, stat } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { parseArgs } from 'node:util';
 
@@ -265,6 +265,11 @@ export async function buildTrade({ archive, out, log = () => {} }) {
     throw new Error(
       'Pass --archive BACI_HS22_V202601.zip --out PATH_TO_NEW_DATABASE',
     );
+  const exists = await lstat(out).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (exists)
+    throw new Error('Trade snapshot already exists. Choose a new --out path.');
   const hash = createHash('sha256');
   for await (const part of createReadStream(archive)) hash.update(part);
   if (hash.digest('hex') !== BACI.sha256)
@@ -281,11 +286,9 @@ export async function buildTrade({ archive, out, log = () => {} }) {
   let db;
   try {
     db = new DatabaseSync(tmp);
-    // Only the disposable build file has journaling disabled. Link its
-    // completed contents atomically, without replacing any existing database.
-    db.exec(
-      'PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-262144',
-    );
+    // Minimise syncs on the disposable file. Link the completed contents
+    // atomically, without replacing any existing database.
+    db.exec('PRAGMA synchronous=OFF; PRAGMA cache_size=-262144');
     const info = await populateTrade(db, {
       source: BACI,
       countries,

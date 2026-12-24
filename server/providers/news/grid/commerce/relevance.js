@@ -127,6 +127,20 @@ function headlineAction(title, actorName, otherName, direction) {
   }
   if (!title.startsWith(actorName + ' ')) return null;
   let action = title.slice(actorName.length + 1);
+  const lift = action.match(
+    /^lifts (?:its )?(.+?) (export|import) (?:restrictions|ban|limits)$/,
+  );
+  if (lift?.[2] === direction)
+    return { action: 'restriction', product: GOODS.get(lift[1]), lifted: true };
+  const removal = action.match(
+    /^lifts (?:the )?(?:restrictions|ban) on (.+?) (exports|imports)$/,
+  );
+  if (removal?.[2] === plural)
+    return {
+      action: 'restriction',
+      product: GOODS.get(removal[1]),
+      lifted: true,
+    };
   const explicit = 'exempts ' + otherName + ' from ';
   if (action.startsWith(explicit)) {
     const exemption = action
@@ -176,12 +190,13 @@ function matchedAction(event, flow, title, cells, options) {
   ]) {
     if (!cells.has(actor)) continue;
     const action = 'restrict-' + direction + 's';
-    const parsed = headlineAction(
-      title,
-      clean(actorName),
-      clean(targetName),
-      direction,
-    );
+    const actorNames = [clean(actorName)];
+    if (actor === 'USA')
+      actorNames.push('us', 'u.s.', 'united states', 'the united states');
+    if (actor === 'GBR') actorNames.push('uk', 'u.k.', 'the united kingdom');
+    const parsed = actorNames
+      .map((name) => headlineAction(title, name, clean(targetName), direction))
+      .find(Boolean);
     if (typed) {
       if (event.product !== flow.code || (event.actor && event.actor !== actor))
         continue;
@@ -194,8 +209,13 @@ function matchedAction(event, flow, title, cells, options) {
         continue;
       if (event.exemptions != null && !Array.isArray(event.exemptions))
         continue;
-      // Any unparsed exception blocks propagation, even for a typed record.
-      if (!parsed && /\b(?:except|excluding|exempt\w*|carve-out)\b/.test(title))
+      // Unparsed geographic qualifiers can invalidate even a typed action.
+      if (
+        !parsed &&
+        /\b(?:except|excluding|exempt\w*|carve-out|exports to|imports from|lifts)\b/.test(
+          title,
+        )
+      )
         continue;
       if (
         parsed &&
@@ -213,6 +233,7 @@ function matchedAction(event, flow, title, cells, options) {
       action,
       targetName,
       actorName,
+      lifted: parsed?.lifted,
       exempt: parsed?.exempt || Boolean(event.exemptions?.includes(target)),
     };
   }
@@ -239,7 +260,8 @@ export function assessRelevance(event, flow, options = {}) {
   if (!headline || headline.length > 600 || event.filing?.keep === false)
     return result('none', 'No usable headline.');
   if (
-    !flow?.from ||
+    typeof flow?.code !== 'string' ||
+    !flow.from ||
     !flow.to ||
     flow.from === flow.to ||
     !/^(?:\d{4}|\d{6})$/.test(flow.code)
@@ -247,9 +269,14 @@ export function assessRelevance(event, flow, options = {}) {
     return result('none', 'A directed product flow is required.');
   if (event.retracted || event.cancelled || event.superseded)
     return result('excluded', 'The report has been withdrawn or superseded.');
-  const title = clean(headline).replace(/[.]$/, '');
+  // Strip only the exact source suffix. Leave qualifiers in place.
+  let title = clean(headline);
+  const suffix = title.split(/ [-–—|] /).at(-1);
+  if (suffix && suffix !== title && suffix === clean(event.source))
+    title = title.slice(0, -suffix.length - 3).trimEnd();
+  title = title.replace(/[.]$/, '');
   if (
-    /\?|\b(?:not|no|never|may|might|could|would|denies|lifts|cancel\w*|considers|proposes|plans|rolls back|unlikely)\b/.test(
+    /\?|\b(?:not|no|never|may|might|could|would|denies|cancel\w*|considers|proposes|plans|rolls back|unlikely)\b/.test(
       title,
     )
   )
@@ -268,24 +295,23 @@ export function assessRelevance(event, flow, options = {}) {
     );
   base.product = flow.code;
   base.action = match.action;
+  const asOf = dayOf(options.asOf ?? date);
+  if (date && asOf && date > asOf)
+    return result(
+      'excluded',
+      'The report had not been published at the selected date.',
+    );
   if (match.action === 'agreement')
     return result(
       'direct',
       'The report names both countries and their agreement on this product.',
     );
   base.actor = match.actor;
-  if (match.exempt)
-    return result(
-      'excluded',
-      `${match.targetName} is exempt. The existing trade connection remains.`,
-    );
-
-  const asOf = dayOf(options.asOf ?? date);
   const start = dayOf(event.startsOn ?? date);
   const end = event.endsOn == null ? null : dayOf(event.endsOn);
   if (!date || !start || !asOf || (event.endsOn != null && !end))
     return result('excluded', 'The report or policy date is unknown.');
-  if (date > asOf || start > asOf || (end && end < asOf))
+  if (start > asOf || (end && end < asOf))
     return result(
       'excluded',
       'The report or policy falls outside the selected dates.',
@@ -295,6 +321,12 @@ export function assessRelevance(event, flow, options = {}) {
     Date.parse(asOf) - Date.parse(date) > (options.maxReportDays ?? 30) * DAY
   )
     return result('excluded', 'The report needs a current check.');
+  if (match.exempt || match.lifted) {
+    const explanation = match.exempt
+      ? `${match.targetName} is exempt. The existing trade connection remains.`
+      : 'The restriction was lifted. The existing trade connection remains.';
+    return result('excluded', explanation, { withdrawsExposure: true });
+  }
   const age = Number(asOf.slice(0, 4)) - flow.year;
   if (
     !Number.isInteger(flow.year) ||
@@ -326,7 +358,13 @@ export function assessRelevance(event, flow, options = {}) {
     'Check covered grades, existing contracts and any exemptions.',
     'Trading partners and terms may have changed since the baseline.',
   ];
-  if (sellerAction && (event.missingDomestic || !flow.domestic))
+  if (
+    sellerAction &&
+    (event.missingDomestic ||
+      flow.domestic?.iso3 !== flow.to ||
+      flow.domestic?.year !== flow.year ||
+      flow.domestic?.code !== flow.code)
+  )
     caveats.push(
       'Domestic supply evidence is missing. Any shortage is unknown.',
     );

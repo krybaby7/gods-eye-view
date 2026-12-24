@@ -122,7 +122,13 @@ function domesticContext(flow) {
 
 function essentialUse(flow, d, settings) {
   // Evidence about a broad commodity group cannot qualify a particular grade.
-  if (!d || !d.source || flow.code.length !== 4) return null;
+  if (
+    !d ||
+    !d.source ||
+    flow.code?.length !== 4 ||
+    !['food', 'energy'].includes(d.family)
+  )
+    return null;
   const food = d.family === 'food';
   const use = food ? d.calorieShare : d.energyShare;
   const ssr = d.selfSufficiency;
@@ -193,7 +199,7 @@ export function assessStrategy(flow, input) {
       ? 'unknown'
       : flow.estimated
         ? 'modelled'
-        : 'reported',
+        : 'source-provided',
     domestic: !d ? 'unknown' : d.estimated ? 'estimated' : 'published',
   };
   const result = () => ({

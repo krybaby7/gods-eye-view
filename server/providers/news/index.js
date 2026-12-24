@@ -71,6 +71,7 @@ import {
  *   GET  /api/news/grid           → the country grid: where the news landed,
  *                                   and the two modes side by side
  *        ?mode=everything|heavy &days=1..30 &share=0..1 &floor= &kinds=a,b
+ *   GET  /api/news/grid/commerce   → local trade analysis and opt-in examples
  *   GET  /api/news/grid/cell?iso3=   → one country: its news and its ties
  *   GET  /api/news/grid/pair?a=&b=   → two countries: ties and shared news
  *   GET  /api/news/grid/status       → what the grid holds and how the model
@@ -139,6 +140,25 @@ export function createNewsService(options = {}) {
     log,
     reader: gridReader,
   });
+  // Load the optional analysis and its local database only on first use.
+  let commerce;
+  async function readCommerce(query) {
+    if (!commerce) {
+      const { createCommerce } = await import('./grid/commerce/service.js');
+      if (stopped) return { status: 503, body: { error: 'news_stopped' } };
+      commerce ??= createCommerce({
+        env,
+        now,
+        directory: path.join(cacheDir, '..', 'commerce'),
+        getCountries: async () => (await grid.ready()).cells.list,
+        getNews: async () => {
+          await grid.ready();
+          return grid.recentReports();
+        },
+      });
+    }
+    return commerce.read(query);
+  }
   let gridFailure = null;
   const gridReady = () =>
     grid.ready().then(
@@ -1087,11 +1107,12 @@ export function createNewsService(options = {}) {
      * Read the country grid: `overview`, `cell`, `pair` or `status`. Every
      * list kept on disk is sorted first; nothing is fetched, so reading the
      * grid never starts a collection.
-     * @param {'overview'|'cell'|'pair'|'status'} what
+     * @param {'overview'|'cell'|'pair'|'status'|'commerce'} what
      * @param {Record<string, string>} [query]
      * @returns {Promise<{status: number, body: object}>}
      */
     async grid(what, query = {}) {
+      if (what === 'commerce') return readCommerce(query);
       if (!(await gridReady()))
         return {
           status: 503,
@@ -1119,6 +1140,7 @@ export function createNewsService(options = {}) {
         const ctx = await pending.catch(() => null);
         ctx?.collector.stop();
       }
+      commerce?.close();
       grid.stop();
       await grid.idle();
     },
@@ -1194,7 +1216,9 @@ export function newsProxy(options = {}) {
           }
           return undefined;
         }
-        const gridRoute = /^\/grid(?:\/(cell|pair|status))?$/.exec(subPath);
+        const gridRoute = /^\/grid(?:\/(cell|pair|status|commerce))?$/.exec(
+          subPath,
+        );
         if (gridRoute) {
           if (req.method !== 'GET')
             return sendJson(res, 405, { error: 'method_not_allowed' });

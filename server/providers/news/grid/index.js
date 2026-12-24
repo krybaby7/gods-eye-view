@@ -658,6 +658,9 @@ export function createGrid({
     overview,
     status,
     considerRound,
+    // Never collect, file, reassign or rewrite a headline for a trade query.
+    recentReports: () =>
+      windowed(DEFAULT_WINDOW_DAYS).kept.slice(0, 500).map(view),
     /** Stop a round of the model reader in progress (server close). */
     stop: () => reader.stop(),
     /** Resolves when no round runs and every record line is on disk. */

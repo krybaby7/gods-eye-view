@@ -158,7 +158,8 @@ test('a different archive cannot overwrite the target or pass as the pinned rele
   const archive = out + '.zip';
   await writeFile(out, 'prior snapshot');
   await writeFile(archive, 'other release');
-  await assert.rejects(buildTrade({ out, archive }), /pinned/);
+  await assert.rejects(buildTrade({ out, archive }), /already exists/);
+  await assert.rejects(buildTrade({ out: out + '.new', archive }), /pinned/);
   assert.equal(await readFile(out, 'utf8'), 'prior snapshot');
 });
 
@@ -183,4 +184,62 @@ test('reject invalid products and years before creating an apparently valid snap
       db.close();
     }
   }
+});
+
+test('retain the source weight when replacing an outlier and flag an estimated denominator', async (t) => {
+  const path = await location(t);
+  const db = new DatabaseSync(path);
+  try {
+    await populateTrade(db, {
+      source: { years: [2024] },
+      countries,
+      products,
+      rows: () => [
+        't,i,j,k,v,q',
+        '2024,1,2,100111,1,100',
+        '2024,3,2,100111,100,1000',
+      ],
+    });
+  } finally {
+    db.close();
+  }
+  const api = openTrade(path);
+  t.after(() => api.close());
+  const low = api.flow('AAA', 'BBB', '1001');
+  assert.equal(low.knownTonnes, 100);
+  assert.equal(low.tonnes, 10);
+  assert.equal(low.estimated, true);
+  assert.equal(api.info().quantities[2024].replaced, 1);
+  const regular = api.flow('CCC', 'BBB', '1001');
+  assert.equal(regular.estimated, false);
+  assert.equal(regular.importEstimated, true);
+  assert.equal(regular.importTonneShare, 1000 / 1010);
+});
+
+test('full totals keep partners off the board and do not round through the Heavy threshold', async (t) => {
+  const path = await location(t);
+  const db = new DatabaseSync(path);
+  try {
+    await populateTrade(db, {
+      source: { years: [2024] },
+      countries: new Map([...countries, ['5', 'CXR']]),
+      products,
+      rows: () => [
+        't,i,j,k,v,q',
+        '2024,1,2,100111,20,2000',
+        '2024,3,2,100111,79.999,7999.9',
+        '2024,5,2,100111,0.002,0.2',
+      ],
+    });
+  } finally {
+    db.close();
+  }
+  const api = openTrade(path);
+  t.after(() => api.close());
+  const wheat = api.flow('AAA', 'BBB', '1001');
+  assert.equal(wheat.importsUsd, 100001);
+  assert.equal(wheat.importTonnes, 10000.1);
+  assert.equal(wheat.suppliers.at(-1).iso3, 'CXR');
+  assert.ok(wheat.importTonneShare < 0.2);
+  assert.equal(Number(wheat.importTonneShare.toPrecision(4)), 0.2);
 });

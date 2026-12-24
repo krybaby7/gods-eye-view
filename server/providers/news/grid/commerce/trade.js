@@ -5,7 +5,18 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 
+// Short reader labels for common headings. Customs codes and full HS6
+// source descriptions remain available to distinguish individual lines.
 const headings = {
+  '0201': 'Fresh or chilled beef',
+  '0202': 'Frozen beef',
+  '0203': 'Pork',
+  '0207': 'Poultry meat and edible offal',
+  '0402': 'Concentrated or sweetened milk and cream',
+  '0713': 'Dried pulses',
+  '0803': 'Bananas and plantains',
+  '0808': 'Apples, pears and quinces',
+  '0901': 'Coffee and coffee products',
   '0805': 'Citrus fruit',
   '0701': 'Potatoes',
   1001: 'Wheat and meslin',
@@ -17,17 +28,48 @@ const headings = {
   1512: 'Sunflower, safflower or cottonseed oils',
   1514: 'Rape, colza or mustard oils',
   1701: 'Cane or beet sugar and sucrose',
+  1801: 'Cocoa beans',
+  2601: 'Iron ores and concentrates',
+  2603: 'Copper ores and concentrates',
   2701: 'Coal',
   2709: 'Crude petroleum',
   2710: 'Refined petroleum products',
   2711: 'Petroleum gases and other gaseous hydrocarbons',
   2716: 'Electrical energy',
+  3002: 'Blood, cultures, vaccines and other biological products',
+  3004: 'Medicines in measured doses or retail packs',
   3102: 'Nitrogen fertilisers',
   3103: 'Phosphate fertilisers',
   3104: 'Potash fertilisers',
   3105: 'Mixed and other fertilisers',
+  3901: 'Polymers of ethylene',
+  3902: 'Polymers of propylene and other olefins',
+  3921: 'Other plastic plates, sheets, film and strips',
+  4407: 'Sawn or chipped wood',
+  4412: 'Plywood and laminated wood',
+  7108: 'Gold, including gold powder',
+  7203: 'Direct reduced iron and related products',
+  7204: 'Iron and steel scrap',
   7207: 'Semi-finished iron or non-alloy steel',
+  7208: 'Wide hot-rolled iron or non-alloy steel',
+  7213: 'Hot-rolled iron or non-alloy steel in coils',
+  7214: 'Other iron or non-alloy steel bars and rods',
+  7307: 'Iron and steel pipe fittings',
+  7308: 'Iron and steel structures and parts',
+  7403: 'Unwrought refined copper and copper alloys',
+  7601: 'Unwrought aluminium',
+  8411: 'Turbojets, turbopropellers and other gas turbines',
+  8471: 'Computers and other data processing equipment',
+  8507: 'Rechargeable batteries and parts',
+  8517: 'Telephones and network communication equipment',
+  8523: 'Recorded and unrecorded storage media',
+  8541: 'Semiconductors and related devices',
   8542: 'Electronic integrated circuits',
+  8544: 'Insulated wire and cable',
+  8703: 'Passenger cars and other passenger vehicles',
+  8704: 'Goods vehicles',
+  8708: 'Motor vehicle parts and accessories',
+  8802: 'Aircraft and spacecraft',
 };
 
 // CEPII supplies six-digit descriptions. Only use a shared description for a
@@ -315,7 +357,10 @@ function createReader(db, info) {
     return result;
   }
 
-  const catalogRows = Array.from(labels, ([code, label]) => ({ code, label }));
+  const catalogRows = Array.from(labels, ([code, label]) => ({
+    code,
+    label,
+  })).sort((a, b) => a.code.localeCompare(b.code));
   function search(q, limit = 10) {
     const term = String(q ?? '')
       .trim()
@@ -326,7 +371,6 @@ function createReader(db, info) {
         ({ code, label }) =>
           code.startsWith(term) || label.toLowerCase().includes(term),
       )
-      .sort((a, b) => a.code.localeCompare(b.code))
       .slice(0, limitTo(limit, 100));
   }
   return {

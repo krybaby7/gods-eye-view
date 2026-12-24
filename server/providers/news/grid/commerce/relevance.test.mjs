@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { loadGridSorter } from '../build.js';
+import { landHeadline } from '../landing.js';
+import { createCommerce } from './service.js';
 import { assessRelevance, demoEvents, eventProducts } from './relevance.js';
 
 const flow = Object.freeze({
@@ -139,7 +142,6 @@ test('No unqualified restriction follows from ambiguous, reversed, negated or un
     'Russia restricts wheat exports temporarily pending a vote',
     'In Russia, France restricts wheat exports',
     'Russia and Egypt sign a vehicle agreement',
-    'Russia lifts restrictions on wheat exports',
     'Russia bans wheat exports, although the policy is disputed',
     'Russia imports wheat from Egypt',
     'Russia restricts wheat exports. Egypt is exempt.',
@@ -277,4 +279,162 @@ test('Reverse discovery provides candidate codes only and preserves leading zero
     eventProducts({ title: 'Russia bans wheat exports', product: 'xyz' }),
     [],
   );
+});
+
+test('Named source suffixes and common actor aliases do not erase policy qualifications', () => {
+  const shipment = { ...flow, code: '271111', from: 'USA', to: 'IND' };
+  const scenario = {
+    ...headline,
+    title: 'US restricts LNG exports – Reuters',
+    cells: [['USA', 'main', 'name']],
+    source: 'Reuters',
+  };
+  const options = { fromName: 'United States of America', toName: 'India' };
+  assert.equal(assessRelevance(scenario, shipment, options).kind, 'potential');
+  const excluded = {
+    ...scenario,
+    title: 'US restricts LNG exports except India – Reuters',
+  };
+  assert.equal(assessRelevance(excluded, shipment, options).kind, 'excluded');
+  const qualifier = {
+    ...scenario,
+    title: 'US restricts LNG exports – new report says India exempt',
+  };
+  assert.equal(assessRelevance(qualifier, shipment, options).kind, 'none');
+});
+
+test('The ordinary country sorter and landing rules remain authoritative in all five cases', async () => {
+  const { sorter } = await loadGridSorter();
+  const kinds = ['direct', 'potential', 'none', 'excluded', 'potential'];
+  for (const [i, example] of demoEvents.entries()) {
+    const item = {
+      sourceId: 'reuters',
+      title: example.title,
+      publishedAt: example.date,
+    };
+    const grid = landHeadline(sorter.sort(item));
+    const original = structuredClone(grid);
+    const a = assessRelevance({ ...item, grid }, flow);
+    assert.equal(a.kind, kinds[i]);
+    assert.deepEqual(grid, original);
+    if (a.kind === 'potential') {
+      assert.deepEqual(
+        grid.cells.map((c) => c.iso3),
+        ['RUS'],
+      );
+      assert.deepEqual(grid.pairs, []);
+      assert.equal(a.affected, 'EGY');
+    }
+  }
+});
+
+function serviceFixture(t, reports) {
+  let marketCalls = 0;
+  const svc = createCommerce({
+    directory: '.',
+    env: {},
+    exists: (path) => path.endsWith('commerce.sqlite'),
+    getCountries: async () => [
+      { iso3: 'RUS', name: 'Russia' },
+      { iso3: 'EGY', name: 'Egypt' },
+    ],
+    getNews: async () => reports,
+    now: () => Date.parse('2026-02-15T12:00:00Z'),
+    loadTrade: () => ({
+      info: () => ({}),
+      country: () => ({ iso3: 'EGY' }),
+      market(iso3, code) {
+        marketCalls++;
+        if (code !== '1001') return null;
+        return {
+          label: 'Wheat',
+          suppliers: [{ iso3: 'RUS', usd: flow.usd, share: flow.importShare }],
+        };
+      },
+      flow: () => flow,
+      close() {},
+    }),
+  });
+  t.after(() => svc.close());
+  return {
+    async country() {
+      const { body } = await svc.read({ view: 'country', iso3: 'EGY' });
+      return body.events.map((item) => item.reading);
+    },
+    async details() {
+      const { body } = await svc.read({
+        view: 'flow',
+        from: 'RUS',
+        to: 'EGY',
+        code: '1001',
+      });
+      return body.events;
+    },
+    marketCalls: () => marketCalls,
+  };
+}
+
+test('Country and flow views both withhold a restriction after a later exemption in a full window', async (t) => {
+  const reports = Array.from({ length: 499 }, (_, i) => ({
+    ...headline,
+    id: 'news' + i,
+  }));
+  reports.push({
+    ...headline,
+    id: 'exemption',
+    publishedAt: '2026-02-04',
+    title: demoEvents[3].title,
+    cells: [...cells, { iso3: 'EGY', role: 'main' }],
+  });
+  const svc = serviceFixture(t, reports);
+  for (const results of [await svc.country(), await svc.details()]) {
+    assert.equal(results.length, 1);
+    assert.equal(results[0].kind, 'excluded');
+    assert.equal(results[0].actor, 'RUS');
+  }
+  assert.equal(svc.marketCalls(), 1);
+});
+
+test('Same-day repeal suppresses exposure, a later restriction can qualify again, and duplicates collapse', async (t) => {
+  const newer = { ...headline, id: 'new', publishedAt: '2026-02-03' };
+  const reports = [
+    newer,
+    newer,
+    { ...headline, title: 'Russia lifts restrictions on wheat exports' },
+    headline,
+    {
+      ...headline,
+      title: 'Egypt and Russia sign a wheat agreement',
+      cells: [...cells, { iso3: 'EGY', role: 'main' }],
+    },
+  ];
+  const svc = serviceFixture(t, reports);
+  for (const results of [await svc.country(), await svc.details()]) {
+    assert.deepEqual(
+      results.map((result) => result.kind),
+      ['potential', 'excluded', 'direct'],
+    );
+    assert.match(results[1].explanation, /lifted/);
+    assert.equal(results[0].date, '2026-02-03');
+  }
+});
+
+test('Expired exemptions and other products or destinations never cancel an unrelated inference', async (t) => {
+  const reports = [
+    { ...headline, title: demoEvents[3].title, endsOn: '2026-02-10' },
+    {
+      ...headline,
+      title: 'Russia exempts Kenya from wheat export restrictions',
+    },
+    {
+      ...headline,
+      title: 'Russia exempts Egypt from coal export restrictions',
+    },
+    headline,
+  ];
+  const svc = serviceFixture(t, reports);
+  for (const results of [await svc.country(), await svc.details()]) {
+    assert.equal(results.length, 1);
+    assert.equal(results[0].kind, 'potential');
+  }
 });
