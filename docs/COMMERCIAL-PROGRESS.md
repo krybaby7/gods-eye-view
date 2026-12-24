@@ -1,0 +1,22 @@
+# Commercial intelligence · implementation checkpoints
+
+Work on `codex/commercial-intelligence` builds on the country grid at `e7a561cb`. See the [product vision](PRODUCT-VISION.md), [commercial handoff](COMMERCIAL-ENGINE.md) and [independent review](https://github.com/krybaby7/gods-eye-view/blob/6fd90894980cf6c4b3309fa805957bfbdce14225/docs/COMMERCIAL-ENGINE-REVIEW.md).
+
+## Scope and verification plan
+
+The Egypt–Russia wheat example tests the experience early. Completion also requires exploration across countries and products. The existing Everything and Heavy modes, news placements and route displays must remain available. Keep the demo outside live reporting. Experimental rules need reasons and evidence, including conditions that would invalidate an inference.
+
+| Milestone | Check before delivery |
+| --- | --- |
+| Common evidence | Keep country IDs, roles, dates, data versions, units, estimates, uncertainty and revisions separate. |
+| World trade | Build and query 2022–24 BACI HS22 without trimming the source to visible routes. Report coverage, memory, size and query times. |
+| Domestic context | Document scope, provenance and missing values for food and energy. Verify Egyptian wheat evidence without multiplying incompatible shares. |
+| Country and pair | Show both directions, national weight, individual goods, concentration, historical suppliers and annual changes. |
+| Strategic filters | Explain experimental inclusion, compare against the established supply rule and test small markets and high-value light goods. |
+| Events and scenarios | Test direct, potential, irrelevant, exempted, stale and incomplete cases. Explain conditional disruption separately from observed outcomes. |
+| Globe and sheet | Follow a story to a country, start independently from the country, inspect evidence and explore a different pair. |
+| Delivery | Check offline tests, boundaries, build, browser behavior, clean checkout and reproducibility. Document gaps and steps to rebuild local data. |
+
+## Checkpoint log
+
+- **Baseline.** Isolated worktree from the grid branch. On Node 24, all 40 tests in `src/data/newsGrid.test.mjs`, `src/data/newsGridSupply.test.mjs` and `src/ui/worldNewsTab.test.mjs` passed before application edits. Data acquisition and analysis are independent of route selection. Do not commit source archives or generated databases.
