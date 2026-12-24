@@ -395,6 +395,9 @@ export function openTrade(path) {
     if (db.prepare('PRAGMA user_version').get().user_version !== 1)
       throw new Error('Unsupported commercial database schema');
     const info = JSON.parse(db.prepare('SELECT data FROM metadata').get().data);
+    // Reuse annual market pages across related pair and product queries.
+    // A negative cache_size is a target in KiB, local to this connection.
+    db.exec('PRAGMA cache_size=-32768');
     return createReader(db, info);
   } catch (err) {
     db.close();
