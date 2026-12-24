@@ -20,3 +20,4 @@ The Egypt–Russia wheat example tests the experience early. Completion also req
 ## Checkpoint log
 
 - **Baseline.** Isolated worktree from the grid branch. On Node 24, all 40 tests in `src/data/newsGrid.test.mjs`, `src/data/newsGridSupply.test.mjs` and `src/ui/worldNewsTab.test.mjs` passed before application edits. Data acquisition and analysis are independent of route selection. Do not commit source archives or generated databases.
+- **Interpretation and scenarios.** Added opt-in value screens, conditional gross exposure and conservative one-step relevance. The two rule suites passed 21 tests without a network request. The tests include an explicit Egypt exemption and a vehicle rule unrelated to wheat. No default mode was changed.
