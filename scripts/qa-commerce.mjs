@@ -36,7 +36,18 @@ const report = {
 };
 let browser, page;
 const wait = { timeout: 480000, polling: 500 };
-const shot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
+const shot = async (name) => {
+  // After the camera test the software renderer only needs to draw for captures.
+  await page.evaluate(() => {
+    const viewer = window.__godsEyeView?.viewer;
+    if (viewer && !viewer.useDefaultRenderLoop) {
+      viewer.resize();
+      viewer.scene.requestRender();
+      viewer.render();
+    }
+  });
+  await page.screenshot({ path: path.join(out, name + '.png') });
+};
 const commerce = async (query) => {
   const result = await news.grid('commerce', query);
   console.log('Local query', query.view, query.demo ?? '', result.status);
@@ -139,6 +150,11 @@ try {
     ],
   });
   page = await browser.newPage();
+  const pageOrigins = new Set();
+  page.on('request', (request) => {
+    if (/^https?:/.test(request.url()))
+      pageOrigins.add(new URL(request.url()).origin);
+  });
   await page.setViewport({ width: 1440, height: 900 });
   page.setDefaultTimeout(120000);
   await installFixtures(page, url.origin, world, report, {
@@ -229,6 +245,10 @@ try {
     endpoints.every((point) => point.visible),
     'A framed endpoint is hidden',
   );
+  if (desktop)
+    await page.evaluate(() => {
+      window.__godsEyeView.viewer.useDefaultRenderLoop = false;
+    });
   await page.evaluate(() =>
     Array.from(document.querySelectorAll('.commerce summary'))
       .find((el) => el.innerText.includes('interrupted'))
@@ -330,7 +350,25 @@ try {
   assert.equal(await page.$('.commerce-launch,[data-world-tab=trade]'), null);
   assert.deepEqual(report.errors, []);
   assert.equal(proxy.totals.deniedApi, 0);
-  assert.equal(proxy.totals.deniedOrigin, 0);
+  // The system Chromium also checks for updates on an empty tab. The proxy
+  // blocks those requests too. Reject every page request reaching the proxy
+  // outside the local origin, and any other unexpected background origin.
+  const denied = new Set(
+    Object.keys(proxy.totals.deniedTargets).map(
+      (target) => new URL(target).origin,
+    ),
+  );
+  console.log('Origins blocked by the proxy', [...denied]);
+  const browserUpdates = new Set([
+    'http://clients2.google.com',
+    'http://update.googleapis.com',
+  ]);
+  assert.deepEqual(
+    [...denied].filter(
+      (origin) => pageOrigins.has(origin) || !browserUpdates.has(origin),
+    ),
+    [],
+  );
   console.log('Verified opt-out and no page errors');
 } catch (error) {
   console.error(error.message, report.errors.slice(0, 5));
