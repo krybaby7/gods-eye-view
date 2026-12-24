@@ -1,5 +1,7 @@
 # Commercial engine handoff for Global Eye View
 
+**Implementation on this branch** · See the [explorer guide](COMMERCIAL-EXPLORER.md) for setup and the [checkpoint log](COMMERCIAL-PROGRESS.md) for verification. The original research handoff follows.
+
 **Start here.** A user selecting Egypt and Russia should be able to ask what each country buys, what each stands to lose if trade stops, and which recent events could affect those flows. A useful answer shows the product, direction, scale, alternatives, year, source and uncertainty. Keep observed trade, inferred exposure and reported events distinguishable.
 
 **Status at handoff.** Research and design only. No engine change ships with this note. The baseline is [b1ae0d79](https://github.com/krybaby7/gods-eye-view/commit/b1ae0d7967d5dbad8bd78268a23fc9713856616f) on `claude/eloquent-faraday-glwki8`. At the time of review, `main` lacked the country grid. Check current refs and newer decisions before starting. Use a branch containing the grid.

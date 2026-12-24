@@ -196,3 +196,51 @@ test('exporters can find a customer restriction from their own sheet', async (t)
     ['excluded'],
   );
 });
+
+test('starting with a saved product headline uses real counterpart shares and honors a later exemption', async (t) => {
+  const reports = [
+    {
+      id: 'ban',
+      title: 'Russia restricts wheat exports',
+      publishedAt: '2026-02-02',
+      cells: [['RUS', 'main', 'name']],
+    },
+    {
+      id: 'rule',
+      title: 'Russia changes vehicle regulations',
+      publishedAt: '2026-02-02',
+      cells: [['RUS', 'main', 'name']],
+    },
+  ];
+  const service = make({
+    exists: (file) => file.endsWith('.sqlite'),
+    getNews: async () => reports,
+    loadTrade: () => ({
+      info: () => demoSource,
+      close() {},
+      market: (iso3) =>
+        iso3 === 'RUS'
+          ? { customers: demoFlow.customers, label: demoFlow.label }
+          : { suppliers: demoFlow.suppliers, label: demoFlow.label },
+    }),
+  });
+  t.after(() => service.close());
+  const read = (id, year) => service.read({ view: 'reports', id, year });
+  assert.deepEqual(
+    (await read()).body.reports.map((r) => r.id),
+    ['ban'],
+  );
+  assert.equal((await read('rule')).status, 404);
+  const [link] = (await read('ban')).body.links;
+  assert.equal(link.reading.affected, 'EGY');
+  assert.equal(link.reading.share, demoFlow.importShare);
+  assert.deepEqual((await read('ban', 2022)).body.links, []);
+  reports.push({
+    ...reports[0],
+    id: 'ex',
+    title: 'Russia exempts Egypt from wheat export restrictions',
+    publishedAt: '2026-02-03',
+  });
+  assert.deepEqual((await read('ban')).body.links, []);
+  assert.equal((await read('ex')).body.links[0].reading.kind, 'excluded');
+});

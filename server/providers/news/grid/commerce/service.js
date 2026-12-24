@@ -97,7 +97,12 @@ function relatedNews(events, flow, names, asOf) {
     const id = event.url || event.id || event.title;
     if (seen.has(id)) continue;
     seen.add(id);
-    results.push({ ...reading, url: event.url, source: event.source });
+    results.push({
+      ...reading,
+      id: event.id,
+      url: event.url,
+      source: event.source,
+    });
     if (results.length === 8) break;
   }
   return results;
@@ -149,6 +154,71 @@ function tradeReports(iso3, year, events, trade, balances, names, asOf) {
   return matches
     .sort((a, b) => (b.reading.date || '').localeCompare(a.reading.date || ''))
     .slice(0, 5);
+}
+
+// An event is a starting point, never a shortcut around the relevance
+// rules. Bound the candidate search to the actor's leading trade partners.
+// A destination explicitly placed on the report is also checked.
+function reportLinks(event, events, trade, balances, names, year, asOf) {
+  const cells = event.cells ?? event.grid?.cells ?? [];
+  const actors = new Set();
+  for (const cell of cells) {
+    const [id, role, via] = Array.isArray(cell)
+      ? cell
+      : [cell?.iso3, cell?.role, cell?.via];
+    if (role === 'main' && via !== 'outlet' && names.has(id)) actors.add(id);
+  }
+  if (!actors.size || actors.size > 2) return [];
+  const codes = eventProducts(event);
+  if (codes.length !== 1) return [];
+  const [code] = codes;
+  const related = events.filter((item) => eventProducts(item).includes(code));
+  const checked = new Set();
+  const matches = [];
+  for (const actor of actors) {
+    const market = trade.market(actor, code, year, 250);
+    if (!market) continue;
+    for (const selling of [true, false]) {
+      const partners = selling ? market.customers : market.suppliers;
+      for (const [index, partner] of (partners ?? []).entries()) {
+        const other = partner.iso3;
+        if (
+          (index >= 8 && !actors.has(other)) ||
+          !names.has(other) ||
+          actor === other
+        )
+          continue;
+        const from = selling ? actor : other;
+        const to = selling ? other : actor;
+        const key = from + '/' + to;
+        if (checked.has(key)) continue;
+        checked.add(key);
+        const counterpart = trade.market(other, code, year, 250);
+        const reverse = (
+          selling ? counterpart?.suppliers : counterpart?.customers
+        )?.find((r) => r.iso3 === actor);
+        if (!reverse) continue;
+        const flow = {
+          from,
+          to,
+          code,
+          year,
+          usd: partner.usd,
+          importShare: selling ? reverse.share : partner.share,
+          exportShare: selling ? partner.share : reverse.share,
+          domestic: balances?.get(to, code, year),
+        };
+        const reading = relatedNews(related, flow, names, asOf).find(
+          (row) => row.id === event.id,
+        );
+        if (reading)
+          matches.push({ from, to, code, year, label: market.label, reading });
+      }
+    }
+  }
+  return matches.sort(
+    (a, b) => (b.reading.share ?? 0) - (a.reading.share ?? 0),
+  );
 }
 
 export function createCommerce({
@@ -203,6 +273,29 @@ export function createCommerce({
     if (stopped) return offline();
     const valid = (id) => country(id) && names.has(id);
     const asOf = new Date(now()).toISOString().slice(0, 10);
+    if (view === 'reports') {
+      const events = await getNews();
+      if (stopped) return offline();
+      const candidates = events.filter(
+        (event) => event.id && eventProducts(event).length === 1,
+      );
+      if (query.id == null)
+        return response({
+          reports: candidates
+            .slice(0, 8)
+            .map(({ id, title, publishedAt, source }) => ({
+              id,
+              title,
+              publishedAt,
+              source,
+            })),
+        });
+      const event = candidates.find((item) => item.id === query.id);
+      if (!event) return missing();
+      return response({
+        links: reportLinks(event, events, trade, balances, names, year, asOf),
+      });
+    }
     if (view === 'country' || view === 'market') {
       if (!valid(iso3)) return invalid();
       if (view === 'market') {

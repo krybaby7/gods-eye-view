@@ -88,6 +88,77 @@ export function createCommercePanel({
     for (const button of launch.querySelectorAll('button'))
       button.disabled = !ready;
   }
+  const lookup = new AbortController();
+  let revision = 0;
+  async function checkReports(results, item) {
+    const ticket = ++revision;
+    const query = { view: 'reports' };
+    if (item) query.id = item.id;
+    results.replaceChildren(
+      node('p', 'commerce-muted', 'Checking saved reports…'),
+    );
+    try {
+      const data = await readTrade(query, lookup.signal);
+      if (disposed || ticket !== revision) return;
+      results.replaceChildren();
+      const note = (message) =>
+        results.append(node('p', 'commerce-muted', message));
+      if (data.unavailable)
+        return note('Install the local trade database to check news.');
+      if (data.missing)
+        return note('This report is outside the recent local record.');
+      if (!item) {
+        if (!data.reports.length)
+          return note('No recent saved reports with a supported product name.');
+        note(
+          'Recent product mentions. Select a headline to check for exposure.',
+        );
+        for (const report of data.reports) {
+          results.append(
+            go(
+              () => checkReports(results, report),
+              report.title,
+              'commerce-lead',
+            ),
+          );
+          note(
+            [report.source, report.publishedAt?.slice(0, 10)]
+              .filter(Boolean)
+              .join(' · '),
+          );
+        }
+        return;
+      }
+      results.append(node('strong', '', item.title));
+      note(
+        'Checks up to eight leading suppliers and customers per country plus named partners, using 2024 trade.',
+      );
+      if (!data.links.length)
+        return note(
+          'No supported link found in this check. Other trading partners or events may be missing.',
+        );
+      for (const { from, to, code, year, reading, label } of data.links) {
+        const target = reading.affected ?? to;
+        results.append(
+          go(
+            () => open(target, { view: 'flow', from, to, year, code }),
+            countryName(from) + ' → ' + countryName(to) + ' · ' + label,
+          ),
+        );
+        note(reading.explanation);
+      }
+      setLauncher();
+    } catch (error) {
+      if (!disposed && ticket === revision && error.name !== 'AbortError')
+        results.replaceChildren(
+          node(
+            'p',
+            'commerce-muted',
+            'Could not check local reports. Try again.',
+          ),
+        );
+    }
+  }
   function drawLauncher() {
     const status = node('p', 'commerce-muted');
     status.setAttribute('role', 'status');
@@ -112,6 +183,8 @@ export function createCommercePanel({
         ),
       );
     } else {
+      const results = node('div', 'commerce-stack');
+      results.setAttribute('aria-live', 'polite');
       launch.append(
         node(
           'p',
@@ -119,6 +192,8 @@ export function createCommercePanel({
           'Choose a country on the globe and open More › Trade.',
         ),
         go(() => open('EGY', home('EGY')), 'Explore Egypt’s trade'),
+        go(() => checkReports(results), 'Check recent trade news'),
+        results,
       );
     }
     launch.append(status);
@@ -242,6 +317,7 @@ export function createCommercePanel({
     hide,
     destroy() {
       disposed = true;
+      lookup.abort();
       hide();
       unwatch();
       launch.remove();
