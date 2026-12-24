@@ -199,7 +199,36 @@ try {
     () => window.__godsEyeView.viewer.scene.globe.tilesLoaded,
     wait,
   );
+  const endpoints = await page.evaluate(() => {
+    const { viewer, dataManager } = window.__godsEyeView;
+    const C = window.Cesium;
+    const layer = dataManager.layers.get('world').module;
+    return ['RUS', 'EGY'].map((iso3) => {
+      const { lon, lat } = layer.countryCenter(iso3);
+      const { x, y } = C.SceneTransforms.worldToWindowCoordinates(
+        viewer.scene,
+        C.Cartesian3.fromDegrees(lon, lat, 55000),
+      );
+      const { clientWidth, clientHeight } = viewer.scene.canvas;
+      return {
+        iso3,
+        x,
+        y,
+        visible:
+          x >= 28 &&
+          y >= 14 &&
+          x < clientWidth - 28 &&
+          y < clientHeight - 14 &&
+          !layer.labelCovered(x, y, 28, 14),
+      };
+    });
+  });
+  console.log('Framed endpoints', endpoints);
   await shot('wheat');
+  assert.ok(
+    endpoints.every((point) => point.visible),
+    'A framed endpoint is hidden',
+  );
   await page.evaluate(() =>
     Array.from(document.querySelectorAll('.commerce summary'))
       .find((el) => el.innerText.includes('interrupted'))
