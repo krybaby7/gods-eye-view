@@ -103,7 +103,7 @@ function relatedNews(events, flow, names, asOf) {
   return results;
 }
 
-function exposedImports(iso3, year, events, trade, balances, names, asOf) {
+function tradeReports(iso3, year, events, trade, balances, names, asOf) {
   const checked = new Map();
   const byFlow = new Map();
   for (const event of events) {
@@ -111,26 +111,32 @@ function exposedImports(iso3, year, events, trade, balances, names, asOf) {
       if (!checked.has(code) && checked.size < 24)
         checked.set(code, trade.market(iso3, code, year, 250));
       const market = checked.get(code);
-      if (!market?.suppliers?.length) continue;
-      for (const { iso3: from } of event.cells ?? []) {
-        if (from === iso3) continue;
-        const key = from + '/' + code;
-        if (!byFlow.has(key)) {
-          const supplier = market.suppliers.find((p) => p.iso3 === from);
-          if (!supplier) continue;
-          const flow = {
-            from,
-            to: iso3,
-            year,
-            code,
-            label: market.label,
-            usd: supplier.usd,
-            importShare: supplier.share,
-            domestic: balances?.get(iso3, code, year),
-          };
-          byFlow.set(key, { flow, reports: [] });
+      if (!market) continue;
+      for (const cell of event.cells ?? event.grid?.cells ?? []) {
+        const peer = Array.isArray(cell) ? cell[0] : cell?.iso3;
+        if (!peer || peer === iso3) continue;
+        for (const buying of [true, false]) {
+          const from = buying ? peer : iso3;
+          const to = buying ? iso3 : peer;
+          const key = [from, to, code].join('/');
+          if (!byFlow.has(key)) {
+            const partners = buying ? market.suppliers : market.customers;
+            const partner = partners?.find((p) => p.iso3 === peer);
+            if (!partner) continue;
+            const flow = {
+              from,
+              to,
+              year,
+              code,
+              label: market.label,
+              usd: partner.usd,
+              [buying ? 'importShare' : 'exportShare']: partner.share,
+              domestic: balances?.get(to, code, year),
+            };
+            byFlow.set(key, { flow, reports: [] });
+          }
+          byFlow.get(key).reports.push(event);
         }
-        byFlow.get(key).reports.push(event);
       }
     }
   }
@@ -215,17 +221,17 @@ export function createCommerce({
       if (stopped) return offline();
       return response({
         ...row,
-        events: exposedImports(iso3, year, news, trade, balances, names, asOf),
+        events: tradeReports(iso3, year, news, trade, balances, names, asOf),
       });
     }
     if (!valid(from) || !valid(to) || from === to) return invalid();
     if (view === 'pair') {
       if (!/^\d{1,4}$/.test(query.offset ?? '0')) return invalid();
       const pair = trade.pair(from, to, { year, limit: 2000 });
-      const reverse = trade.pair(to, from, { year, limit: 1 });
+      const reverse = trade.pairValue(to, from, year);
       return response({
         pair: pair ? evaluatePair(pair, balances, settings, query) : null,
-        reverse: reverse?.usd ?? null,
+        reverse,
         settings,
       });
     }

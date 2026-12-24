@@ -104,6 +104,7 @@ function fixture(t) {
     market: () => demoFlow,
     flow: () => demoFlow,
     country: () => ({ iso3: 'EGY' }),
+    pairValue: () => null,
     pair: (a, b) =>
       a === 'RUS' && b === 'EGY'
         ? { from: a, to: b, year: 2024, products: [demoFlow] }
@@ -157,4 +158,41 @@ test('pair screen and criteria are request-local, with bounded pagination', asyn
     { year: '2021' },
   ])
     assert.equal((await service.read({ ...flow, ...change })).status, 400);
+});
+
+test('exporters can find a customer restriction from their own sheet', async (t) => {
+  const reports = [
+    {
+      title: 'Egypt restricts wheat imports',
+      publishedAt: '2026-02-02',
+      cells: [['EGY', 'main', 'name']],
+    },
+  ];
+  const service = make({
+    exists: (file) => file.endsWith('.sqlite'),
+    getNews: async () => reports,
+    loadTrade: () => ({
+      info: () => demoSource,
+      close() {},
+      country: () => ({ iso3: 'RUS' }),
+      market: () => demoFlow,
+    }),
+  });
+  t.after(() => service.close());
+  const read = async () =>
+    (await service.read({ view: 'country', iso3: 'RUS' })).body.events;
+  const [item] = await read();
+  assert.equal(item.reading.affected, 'RUS');
+  assert.equal(item.from, 'RUS');
+  assert.equal(item.to, 'EGY');
+  assert.equal(item.reading.share, demoFlow.exportShare);
+  reports.push({
+    ...reports[0],
+    title: 'Egypt exempts Russia from wheat import restrictions',
+    publishedAt: '2026-02-03',
+  });
+  assert.deepEqual(
+    (await read()).map((row) => row.reading.kind),
+    ['excluded'],
+  );
 });

@@ -123,6 +123,8 @@ test('directional pair products agree with flow and history omits missing years'
   assert.ok(Math.abs(wheat.importHHI - summary.importHHI) < 1e-12);
   assert.deepEqual({ ...summary, importHHI: wheat.importHHI }, wheat);
   assert.equal(api.pair('BBB', 'AAA').usd, 40_000);
+  assert.equal(api.pairValue('BBB', 'AAA'), 40_000);
+  assert.equal(api.pairValue('BBB', 'CCC', 2023), null);
   assert.equal(api.pair('BBB', 'CCC', { year: 2023 }), null);
   assert.deepEqual(
     api.pair('BBB', 'CCC').products[0].history.map((r) => r.year),
@@ -242,4 +244,35 @@ test('full totals keep partners off the board and do not round through the Heavy
   assert.equal(wheat.suppliers.at(-1).iso3, 'CXR');
   assert.ok(wheat.importTonneShare < 0.2);
   assert.equal(Number(wheat.importTonneShare.toPrecision(4)), 0.2);
+});
+
+test('display route pruning changes neither full market shares nor the raw trade network', async (t) => {
+  const api = await fixture(t);
+  const { buildTies } = await import('../ties.js');
+  const { buildCells } = await import('../cells.js');
+  const cells = buildCells(
+    [...countries.values()].map((iso3) => ({ iso3, name: iso3 })),
+  );
+  // Only one partner has a displayed route. No selected row for the two
+  // remaining countries. The commercial table still includes both of them.
+  const energy = {
+    period: '2024',
+    rows: [
+      {
+        provider: 'AAA',
+        dependent: 'BBB',
+        item: 'fixture',
+        volume: { value: 50, unit: 'tonnes/year' },
+      },
+    ],
+  };
+  const route = buildTies({ cells, energy }).current[0];
+  assert.equal(route.measure.share, 1);
+  const all = api.flow('AAA', 'BBB', '1001');
+  assert.ok(Math.abs(all.importTonneShare - 0.5) < 1e-12);
+  assert.equal(api.market('BBB', '1001').suppliers.length, 3);
+  assert.deepEqual(
+    api.market('BBB', '1001').suppliers.map((r) => r.iso3),
+    ['AAA', 'CCC', 'DDD'],
+  );
 });

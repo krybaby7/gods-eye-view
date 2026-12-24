@@ -288,6 +288,10 @@ function createReader(db, info) {
   const pairTotal = db.prepare(
     'SELECT usd FROM partners WHERE year=? AND src=? AND dst=?',
   );
+  // A change of direction in the sheet needs just the reverse amount.
+  // Avoid calculating all reverse-direction products and their histories.
+  const pairValue = (from, to, year = 2024) =>
+    pairTotal.get(year, from, to)?.usd ?? null;
   const pairLines = db.prepare(`
     WITH items AS (
       SELECT substr(code,1,4) AS heading, ${summary} FROM flows
@@ -301,7 +305,7 @@ function createReader(db, info) {
     ORDER BY items.usd DESC, heading
   `);
   function pair(from, to, { year = 2024, limit = 10 } = {}) {
-    if (!pairTotal.get(year, from, to)) return null;
+    if (pairValue(from, to, year) == null) return null;
     const history = [];
     const byProduct = new Map();
     let result;
@@ -379,6 +383,7 @@ function createReader(db, info) {
     market,
     flow,
     pair,
+    pairValue,
     country,
     search,
   };
