@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Global Eye View · Energy ties in 2024</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f5f0;
+      color: #142d35;
+      font:
+        15px/1.48 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main,
+    header > div {
+      width: min(1140px, 93%);
+      margin: auto;
+    }
+    header {
+      background: #112f38;
+      color: #fff;
+      padding: 30px 0 36px;
+    }
+    small {
+      font-weight: 750;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8ae4c9;
+    }
+    h1 {
+      font-size: clamp(30px, 4vw, 46px);
+      letter-spacing: -0.04em;
+      margin: 9px 0 3px;
+      line-height: 1.14;
+    }
+    header p {
+      margin: 10px 0 0;
+      color: #c0d9dc;
+    }
+    nav,
+    section,
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    nav {
+      margin: 22px 0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      background: white;
+      border: 1px solid #cdd7d5;
+      border-radius: 7px;
+      padding: 9px 14px;
+      color: inherit;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    nav button {
+      font-weight: 650;
+    }
+    button[aria-pressed='true'] {
+      background: #164d51;
+      color: white;
+      border-color: #164d51;
+    }
+    button:hover {
+      border-color: #1c7777;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    article {
+      border-radius: 8px;
+      background: white;
+      border: 1px solid #dce1da;
+      padding: 13px 18px;
+      color: #486068;
+    }
+    strong {
+      color: #133941;
+      font-size: 30px;
+      letter-spacing: -0.04em;
+      display: block;
+    }
+    article:nth-child(2) strong,
+    .add {
+      color: #006450;
+    }
+    article:nth-child(3) strong,
+    .drop {
+      color: #9f482c;
+    }
+    .key {
+      max-width: 900px;
+      margin: 16px 0 22px;
+    }
+    input {
+      flex: 1;
+      min-width: 200px;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .wrap {
+      overflow: auto;
+      border: 1px solid #dce1da;
+      border-radius: 8px;
+      max-height: 62vh;
+      background: white;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      text-align: left;
+      font-size: 14px;
+    }
+    td,
+    th {
+      padding: 11px 14px;
+      border-bottom: 1px solid #e6ebe7;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #e3ece8;
+      font-size: 13px;
+    }
+    td:first-child {
+      font-weight: 670;
+    }
+    tr:hover {
+      background: #f6faf8;
+    }
+    td span {
+      font-size: 12px;
+      display: block;
+      color: #536b72;
+      font-weight: 500;
+    }
+    td.num,
+    th.num {
+      text-align: right;
+    }
+    td.num {
+      white-space: nowrap;
+    }
+    td:last-child {
+      max-width: 260px;
+    }
+    .add,
+    .drop {
+      font-weight: 660;
+    }
+    footer {
+      font-size: 13px;
+      color: #435e64;
+      margin: 20px 0 36px;
+    }
+    a {
+      color: #116361;
+    }
+    footer p {
+      max-width: 1000px;
+    }
+    @media (max-width: 680px) {
+      section {
+        grid-template-columns: 1fr 1fr;
+      }
+      article {
+        padding: 10px;
+      }
+      nav button {
+        width: 100%;
+      }
+      td,
+      th {
+        padding: 8px;
+      }
+      table {
+        min-width: 700px;
+      }
+      .filters > * {
+        width: 100%;
+      }
+      .bar {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>Global Eye View &nbsp; / &nbsp; Energy &nbsp; / &nbsp; 2024</small>
+      <h1>Which trade ties change?</h1>
+      <p>
+        Follow the seller to the buyer across coal, crude oil, refined products
+        and liquefied natural gas.
+      </p>
+    </div>
+  </header>
+  <main>
+    <nav>
+      <button id="inputs">1 &nbsp; Count every supplier</button
+      ><button id="rules">2 &nbsp; Test the strategic filter</button>
+    </nav>
+    <section id="cards"></section>
+    <p id="note" class="key"></p>
+    <div class="filters">
+      <input
+        type="search"
+        aria-label="Find a country or pair"
+        placeholder="Search countries or codes, e.g. USA IND"
+        id="query"
+      /><select id="goods" aria-label="Product">
+        <option value="">All products</option>
+        <option>Coal</option>
+        <option>Crude oil</option>
+        <option>Refined products</option>
+        <option>LNG</option>
+      </select>
+      <select id="change" aria-label="Membership change">
+        <option value="">All changes</option>
+        <option value="1">Entered</option>
+        <option value="0">Left</option></select
+      ><button id="reset">Clear filters</button>
+    </div>
+    <div class="bar">
+      <b id="count" aria-live="polite"></b><button id="example"></button>
+    </div>
+    <div class="wrap" tabindex="0" aria-label="Changed ties">
+      <table>
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <footer>
+      <p id="units"></p>
+      <p>
+        Global totals stay fixed as you search the changed ties. The two
+        comparisons can overlap. Read them separately. Figures describe
+        historical trade. Replacement capacity and actual disruption remain
+        unknown.
+      </p>
+      <p>
+        Calculated from
+        <a
+          href="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
+          >CEPII BACI</a
+        >
+        HS22 V202601, updated 30 January 2026, Etalab Open Licence 2.0, with
+        Global Eye View route data and <span id="citation"></span> See the
+        <a
+          href="https://github.com/krybaby7/gods-eye-view/blob/codex/commercial-intelligence/docs/COMMERCIAL-RELEVANCE.md"
+          >methodology and limitations</a
+        >.
+      </p>
+    </footer>
+  </main>
+  <script type="application/json" id="review-data">
+    []
+  </script>
+  <script>
+    const { names, a, b, base, trialCounts, withoutScale, source } = JSON.parse(
+      document.getElementById('review-data').textContent,
+    );
+    document.querySelector('#citation').textContent = source;
+    const $ = (s) => document.querySelector(s),
+      q = $('#query'),
+      g = $('#goods'),
+      d = $('#change');
+    const reasons = {
+      'scale-seller': 'Scale for seller',
+      'scale-buyer': 'Scale for buyer',
+      'supplier-buyer': 'Buyer relies on supplier',
+      'customer-seller': 'Seller relies on customer',
+      'essential-buyer': 'Essential use under review',
+      'emerging-buyer': 'Rising buyer reliance',
+      'emerging-seller': 'Rising seller reliance',
+    };
+    let trial = false;
+    function pct(n) {
+      return n == null
+        ? 'Absent'
+        : n > 0 && n < 0.005
+          ? '<0.01%'
+          : n.toFixed(2) + '%';
+    }
+    function cell(tr, value, cls = '', tag = 'td') {
+      const td = document.createElement(tag);
+      td.textContent = value;
+      td.className = cls;
+      tr.append(td);
+      return td;
+    }
+    function show() {
+      const terms = q.value.trim().toLowerCase().split(/\s+/);
+      const table = trial ? b : a;
+      const data = table.filter(
+        ([x, y, p, u]) =>
+          (!g.value || g.value === p) &&
+          (!d.value || String(u) === d.value) &&
+          terms.every((w) =>
+            (names[x] + ' ' + names[y] + ' ' + x + ' ' + y)
+              .toLowerCase()
+              .includes(w),
+          ),
+      );
+      $('#count').textContent =
+        data.length + ' of ' + table.length + ' changed ties';
+      const body = $('tbody');
+      body.replaceChildren();
+      $('.wrap').scrollTop = 0;
+      for (const [x, y, p, u, m, n, t, r, estimated] of data) {
+        const tr = body.insertRow();
+        cell(cell(tr, names[x] + ' → ' + names[y]), x + ' → ' + y, '', 'span');
+        cell(tr, p);
+        cell(tr, u ? 'Entered' : 'Left', u ? 'add' : 'drop');
+        cell(tr, pct(m), 'num');
+        cell(tr, pct(n), 'num');
+        if (trial) {
+          cell(tr, pct(t) + (estimated ? ' *' : ''), 'num');
+          cell(
+            tr,
+            r.length
+              ? r.map((k) => reasons[k] || k).join(' · ')
+              : 'No reason met the trial criteria',
+          );
+        } else
+          cell(
+            tr,
+            m == null
+              ? 'Missing from route rows'
+              : (n - m > 0 ? '+' : '') + (n - m).toFixed(2) + ' pp',
+          );
+      }
+      if (!data.length)
+        cell(
+          body.insertRow(),
+          'No matches. Try a country code or clear the filters.',
+        ).colSpan = 7;
+    }
+    function clear() {
+      q.value = g.value = d.value = '';
+      show();
+    }
+    function setMode(isTrial) {
+      trial = isTrial;
+      $('#inputs').setAttribute('aria-pressed', !trial);
+      $('#rules').setAttribute('aria-pressed', trial);
+      const cards = trial
+        ? [
+            'Full-flow Heavy',
+            trialCounts.fullHeavy,
+            trialCounts.entered,
+            trialCounts.left,
+            'Strategic trial',
+            trialCounts.selected,
+          ]
+        : [
+            'Route-based Heavy',
+            base.original,
+            base.entered,
+            base.left,
+            'Full-flow Heavy',
+            base.complete,
+          ];
+      $('#cards').innerHTML = [
+        [cards[0], cards[1]],
+        ['Entered', cards[2]],
+        ['Left', cards[3]],
+        [cards[4], cards[5]],
+      ]
+        .map(
+          ([label, n]) =>
+            '<article>' +
+            label +
+            '<strong>' +
+            n.toLocaleString('en-US') +
+            '</strong></article>',
+        )
+        .join('');
+      const number = (n) => n.toLocaleString('en-US');
+      $('#note').textContent = trial
+        ? `Both rules use complete flows. The experiment admits ties for several reasons, including commercial scale. Of ${number(trialCounts.selected)} matches, ${number(withoutScale.scaleOnly)} qualify on scale alone. Excluding that reason would leave ${number(withoutScale.selected)} candidates.`
+        : `Keep the Heavy rule fixed and include every recorded trading partner in the totals. The route display omitted ${number(base.enteredFromMissing)} of the ${number(base.entered)} new matches. Search for a country to see how its shares change.`;
+      $('#example').textContent = trial
+        ? 'See Saudi crude sold to China →'
+        : 'See US LNG sold to India →';
+      const head = $('thead');
+      head.replaceChildren();
+      const tr = head.insertRow();
+      [
+        'Seller → buyer',
+        'Product',
+        'Change',
+        ...(trial
+          ? ['Import value', 'Export value', 'Import weight', 'Trial reasons']
+          : ['Route share', 'Full share', 'Difference']),
+      ].forEach((s, i) =>
+        cell(tr, s, i > 2 && i < (trial ? 6 : 5) ? 'num' : '', 'th'),
+      );
+      $('#units').textContent = trial
+        ? 'Import and export percentages use each side’s trade in that product. An asterisk marks a weight share with an estimated or revised weight in the flow or its denominator. The experiment is optional. The approved Heavy mode remains unchanged.'
+        : 'Shares use the buyer’s imports of the product by weight. Heavy requires at least 20% and a national import market of at least 10,000 tonnes. Absent means the display contained no row. The difference is in percentage points (pp). Some weights are estimated.';
+      show();
+    }
+    $('#inputs').onclick = () => setMode(false);
+    $('#rules').onclick = () => setMode(true);
+    $('#reset').onclick = clear;
+    $('#example').onclick = () => {
+      q.value = trial ? 'SAU CHN' : 'USA IND';
+      d.value = '';
+      g.value = trial ? 'Crude oil' : 'LNG';
+      show();
+    };
+    q.oninput = g.onchange = d.onchange = show;
+    setMode(false);
+  </script>
+</html>

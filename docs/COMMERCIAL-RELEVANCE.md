@@ -124,3 +124,14 @@ Two Russian exports to Egypt entered on rising reliance alone, pipe fittings (73
 - **Different degrees of concentration.** Egypt's wheat supplier HHI was 0.393 and Russia's wheat customer HHI was 0.148. In comparison, China's crude supplier HHI was 0.109. Concentration is useful context alongside each partner's share.
 - **Lightweight goods.** BACI area 490, used as a proxy for Taiwan, supplied 27.85% of US integrated circuit imports by value (8542, $10.17bn). The total weight of US imports is incomplete. Both supplier reliance and seller scale qualify by value. For its 854231 subset, rising reliance also qualifies. The subset is included in 8542 and must never be added to it.
 - **Different value and weight shares.** US LNG supplied 15.70% of India's imports by value and 17.20% by weight. Neither comparison selects it. Canadian potash fertilisers supplied 26.17% of Brazil's imports by value and qualify for supplier reliance. Local farm exposure needs separate evidence.
+
+## Inspect the changed ties offline
+
+After [building both data files](COMMERCIAL-EXPLORER.md), generate a standalone HTML report at a new path. This takes the same two comparisons used above and includes only the changed 2024 energy ties. The report builder requires EIA balances, verifies the energy denominators and refuses to overwrite an existing file.
+
+```sh
+node scripts/commerce/energy-review.mjs --db "$GEV_TRADE_DB" \
+  --balances "$GEV_BALANCES_FILE" --out ../Energy-review.html
+```
+
+Open the resulting file in a browser. The first view holds Heavy fixed and compares the displayed route rows with complete flows. Try US LNG sold to India. The second view holds complete flows fixed and compares Heavy with the strategic experiment. Try Saudi crude sold to China. Search by country, pair or code, then filter by product and direction of change. The counts above the table always describe the whole comparison. The two sets of changes can overlap.
