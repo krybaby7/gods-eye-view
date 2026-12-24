@@ -151,7 +151,7 @@ button.commerce-row {
 .commerce-stat strong {
   display: block;
   color: var(--accent);
-  font-size: 1.25rem;
+  font: var(--type-title);
   font-variant-numeric: tabular-nums;
 }
 .commerce-row {
