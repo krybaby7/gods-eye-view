@@ -7,6 +7,7 @@ import { createRecentImageryPanel } from '../ui/recentImagery.js';
 import { createSituationPanel } from '../ui/situationPanel.js';
 import { createSearchesPanel } from '../ui/searchesPanel.js';
 import { normalizeSearchStoryContext } from '../layers/searches/storyContext.js';
+import { createCommerceLink } from '../layers/world/commerceLink.js';
 import { createWorldPanel } from '../ui/worldPanel.js';
 import { createFrame } from '../ui/frame.js';
 import { createBoardSearch } from '../ui/boardSearch.js';
@@ -154,6 +155,13 @@ export function createApplicationTools({
     // something to show, so the panel needs no opener.
     const panel = createWorldPanel({
       layer: world,
+      openCountry,
+      showTradeLink: createCommerceLink(viewer, world, (destination) =>
+        styleManager.runImmediateNavigation('board-place', () => {
+          viewer.camera.flyTo({ destination, duration: 1.1 });
+          return true;
+        }),
+      ),
       takeCountryReturnFocus: () => frame?.takeCountryReturnFocus?.(),
     });
     defer(() => panel.destroy());

@@ -7,6 +7,7 @@ import {
 import { worldPhases } from '../layers/world/phaseRegistry.js';
 import { scoreColor } from '../layers/world/model.js';
 import { renderOverviewTab } from './worldOverview.js';
+import { createCommercePanel } from './worldCommerce.js';
 import { renderScoreWords } from './worldScoreWords.js';
 
 // The country sheet's tabs in the approved order (roadmap Appendix D): the
@@ -56,9 +57,6 @@ export function worldSheetTabs(phaseTabs = []) {
     .sort((a, b) => a.order - b.order);
 }
 
-const tabsInOrder = worldSheetTabs(phases('tabs'));
-const tabsById = new Map(tabsInOrder.map((tab) => [tab.id, tab]));
-const firstTab = tabsInOrder[0].id;
 const cards = new Map(phases('cards').map((card) => [card.type, card]));
 
 function element(document, tag, className, content) {
@@ -204,6 +202,8 @@ export function createWorldPanel({
   layer,
   document = globalThis.document,
   takeCountryReturnFocus,
+  openCountry,
+  showTradeLink,
 }) {
   const find = (id) => document.getElementById(id);
   const bar = find('world-lens-bar');
@@ -230,6 +230,19 @@ export function createWorldPanel({
   const events = new AbortController();
   const { signal } = events;
   let previous = {};
+  const commerce = createCommercePanel({
+    document,
+    layer,
+    openCountry,
+    showTradeLink,
+    activate: () => selectTab('trade'),
+  });
+  const tabsInOrder = worldSheetTabs([
+    ...phases('tabs'),
+    ...(commerce ? [commerce.tab] : []),
+  ]);
+  const tabsById = new Map(tabsInOrder.map((tab) => [tab.id, tab]));
+  const firstTab = tabsInOrder[0].id;
   let tab = firstTab;
   let sheetModel = null;
   let currentSnapshot;
@@ -259,6 +272,7 @@ export function createWorldPanel({
   }
 
   function renderTab({ preserve = false } = {}) {
+    if (tab !== 'trade') commerce?.hide();
     const index = tabsInOrder.findIndex(({ id }) => id === tab);
     const { id, render } = tabsInOrder[index];
     tabs.querySelectorAll('button').forEach((node, i) => {
@@ -364,6 +378,7 @@ export function createWorldPanel({
       : null;
     const card = cards.get(snapshot.card?.type);
     sheet.hidden = !snapshot.enabled || (!sheetModel && !card);
+    if (sheet.hidden || card) commerce?.hide();
     if (sheet.hidden) return;
     cardContent.hidden = !card;
     countryContent.hidden = Boolean(card);
@@ -631,6 +646,7 @@ export function createWorldPanel({
   return {
     destroy() {
       unsubscribe();
+      commerce?.destroy();
       events.abort();
       bar.hidden = legend.hidden = hover.hidden = sheet.hidden = true;
       setTurnOpen(false);

@@ -1,0 +1,188 @@
+.commerce,
+.commerce-launch,
+.commerce-stack,
+.commerce-content,
+.commerce-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--text-1);
+  font: var(--type-body);
+}
+.commerce-launch {
+  padding: var(--space-4);
+  background: var(--surface-2);
+  border-block: 1px solid var(--line-soft);
+}
+.commerce-content {
+  gap: var(--space-3);
+}
+.commerce :is(h3, p),
+.commerce-launch p {
+  margin: 0;
+}
+.commerce p,
+.commerce-launch p {
+  line-height: 1.42;
+}
+.commerce-muted {
+  color: var(--text-2);
+  font: var(--type-small);
+}
+.commerce-muted:empty,
+.commerce-top:empty {
+  display: none;
+}
+.commerce-eyebrow {
+  color: var(--accent);
+  font: var(--type-small);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.commerce .commerce-heading,
+.commerce-lead {
+  font: var(--type-body);
+  font-weight: 650;
+  line-height: 1.32;
+  color: var(--text-1);
+}
+.commerce-lead,
+.commerce-action,
+.commerce-quiet,
+.commerce-row,
+.commerce-select {
+  padding: var(--space-2);
+  min-width: 0;
+  background: var(--surface-2);
+  color: var(--text-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-chip);
+  font: var(--type-control);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.commerce-action,
+.commerce-quiet,
+.commerce-lead,
+.commerce-select,
+button.commerce-row {
+  cursor: pointer;
+}
+.commerce-launch button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.commerce-action {
+  background: var(--accent-dim);
+  color: var(--accent);
+  padding-inline: var(--space-3);
+}
+.commerce-lead,
+.commerce-quiet {
+  background: transparent;
+  padding: 0;
+  border: none;
+}
+.commerce-lead {
+  font: var(--type-body);
+  font-weight: 650;
+}
+.commerce-quiet,
+.commerce-source {
+  color: var(--link);
+}
+.commerce-source {
+  font: var(--type-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:is(.commerce, .commerce-launch) :is(button, a, summary):hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+:is(.commerce, .commerce-launch)
+  :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.commerce-top,
+.commerce-search,
+.commerce-field,
+.commerce-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+.commerce-top {
+  flex-wrap: wrap;
+}
+.commerce-select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.commerce-field input {
+  width: 40%;
+}
+.commerce-check {
+  justify-content: start;
+}
+.commerce-search input {
+  flex: 1;
+}
+.commerce-event,
+.commerce-stat {
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--line-soft);
+  padding: var(--space-3);
+  background: var(--surface-2);
+}
+.commerce-event {
+  border-inline-start: 3px solid var(--accent);
+}
+.commerce-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.commerce-stat strong {
+  display: block;
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.commerce-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line-soft);
+  padding: var(--space-1) 0 var(--space-2);
+}
+.commerce-row b {
+  font-variant-numeric: tabular-nums;
+}
+.commerce-row p {
+  grid-column: 1/-1;
+}
+.commerce-fold {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line-soft);
+}
+.commerce-fold summary {
+  cursor: pointer;
+  color: var(--text-1);
+  font: var(--type-control);
+}
+.commerce-fold > :is(a, select, div, button, p, h3, form) {
+  margin-top: var(--space-2);
+}
+.commerce-fold > a {
+  display: block;
+}
